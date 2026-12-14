@@ -774,12 +774,13 @@ async function sbLoadRoom(){if(MODE!=='online'||document.hidden||SBS.roomBusy)re
   catch(e){}finally{SBS.roomBusy=false}}
 const nmKey=s=>String(s||'').replace(/\s/g,'');
 const roomJoin=(lb,a,b)=>a||b?lb+' '+[a,b].filter(Boolean).join(' '):'';
-function mergeRoom(data){const map={};(data.students||[]).forEach(s=>{const m=D.students.find(x=>nmKey(x.name)===nmKey(s.name));if(m)map[s.id]=m.id});let ch=0;
+function mergeRoom(data){const map={};let ch=0;(data.students||[]).forEach(s=>{const m=D.students.find(x=>nmKey(x.name)===nmKey(s.name));if(!m)return;map[s.id]=m.id;
+    const vb=String(s.vocabBook||'').trim(),vu=String(s.vocabUnits||'').trim();if((m.vocabBook||'')!==vb||(m.vocabUnits||'')!==vu){m.vocabBook=vb;m.vocabUnits=vu;ch++}});
   (data.records||[]).slice().sort((a,b)=>String(a.date+a.in).localeCompare(String(b.date+b.in))).forEach(r=>{const sid=map[r.studentId],date=String(r.date||'').slice(0,10);if(!sid||!/^\d{4}-\d\d-\d\d$/.test(date))return;
-    const lesson=String(r.vocabWhat||'').trim(),score=[r.vocabScore,r.vocabPass].map(v=>String(v||'').trim()).filter(Boolean).join(' ');
+    const lesson=String(r.vocabWhat||'').trim(),score=String(r.vocabScore||'').trim(),pass=String(r.vocabPass||'').trim();
     if(lesson||score){const i=D.words.findIndex(x=>x.sid===sid&&x.date===date);
-      if(i<0){D.words.push({id:uid(),sid,date,lesson,score,room:r.id});ch++}
-      else if(D.words[i].room===r.id&&(D.words[i].lesson!==lesson||D.words[i].score!==score)){Object.assign(D.words[i],{lesson,score});ch++}}
+      if(i<0){D.words.push({id:uid(),sid,date,lesson,score,pass,room:r.id});ch++}
+      else if(D.words[i].room===r.id&&(D.words[i].lesson!==lesson||D.words[i].score!==score||(D.words[i].pass||'')!==pass)){Object.assign(D.words[i],{lesson,score,pass});ch++}}
     const did=[roomJoin('듣기',r.listenWhat,r.listenScore),roomJoin('독해',r.readWhat,r.readScore),String(r.memo||'').trim()].filter(Boolean).join(' · '),
       time=[r.in,r.out].filter(Boolean).join('–'),i=D.clinics.findIndex(x=>x.sid===sid&&x.date===date);
     if(i<0){D.clinics.push({id:uid(),sid,date,did,att:'present',time,room:r.id});ch++}
@@ -849,7 +850,8 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
     progress:D.progress.filter(p=>p.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({date:p.date,subject:p.subject||'',unit:p.unit||'',percent:+p.percent||0})),
     lessons:D.lessons.filter(l=>(l.sids||[]).includes(sid)&&inR(l.date)&&(l.text||l.hw)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-40).map(l=>({date:l.date,title:l.title||'',text:l.text||'',...(l.hw?{hw:l.hw}:{})})),
     tt:D.timetable.filter(c=>(c.sids&&c.sids.length?c.sids.includes(sid):true)).map(c=>({day:c.day,start:c.start||'',end:c.end||''})).concat(st.clinicDay!=null&&st.clinicDay!==''?[{day:+st.clinicDay,clinic:1}]:[]),
-    words:D.words.filter(x=>x.sid===sid&&inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,lesson:x.lesson||'',score:x.score||''})),
+    words:D.words.filter(x=>x.sid===sid&&inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,lesson:x.lesson||'',score:x.score||'',...(x.pass?{pass:x.pass}:{})})),
+    ...(st.vocabBook||st.vocabUnits?{vocab:{book:st.vocabBook||'',units:st.vocabUnits||''}}:{}),
     clinics:D.clinics.filter(x=>x.sid===sid&&inR(x.date)&&clCame(x)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,did:x.did||''})),
     analyses:an.map(a=>{const qs=prnQs(a);return{date:String(a.date||''),title:String(a.note||a.subject||''),subject:a.subject||'',total:+a.total||0,correct:+a.correct||0,
       weak:(a.weak||[]).map(w=>String(w.topic||'')).filter(Boolean).slice(0,8),
@@ -1107,7 +1109,7 @@ words(){const date=S.wdDate||(S.wdDate=today()),grp=classGroups();
   <select onchange="S.wdGrp=this.value;render()"><option value="__today" ${key==='__today'?'selected':''}>이날 수업 있는 학생 (${todayIds.length}명)</option><option value="__all" ${key==='__all'?'selected':''}>전체 학생 (클리닉만 온 학생 포함)</option>
   <optgroup label="반별">${grp.map(g=>{const v='__ids:'+g.ids.join(',');return `<option value="${v}" ${v===key?'selected':''}>${esc(g.label)}</option>`}).join('')}</optgroup></select></div>
   <div style="overflow-x:auto"><table class="pr-tb wd-tb"><tr><th>학생</th><th>외운 단어 (강)</th><th>단어 점수</th><th>클리닉</th><th>클리닉에서 한 것</th></tr>
-  ${studs.sort((a,b)=>(clinicIds.includes(b.id)-clinicIds.includes(a.id))).map(s=>{const a=w(s.id),b=c(s.id),ll=lastLesson(s.id);return `<tr data-sid="${s.id}"><td class="nm">${esc(s.name)}${clinicIds.includes(s.id)?' <span class="badge" style="background:#F3F0FF;color:#6741D9">클리닉 날</span>':''}${(a&&a.room)||(b&&b.room)?` <span class="badge" style="background:#FFE4D6;color:#8A3B12">클리닉실${b&&b.time?' '+esc(b.time):''}</span>`:a||b?' <span class="badge" style="background:#E7F5EA;color:#2F9E44">저장됨</span>':''}</td>
+  ${studs.sort((a,b)=>(clinicIds.includes(b.id)-clinicIds.includes(a.id))).map(s=>{const a=w(s.id),b=c(s.id),ll=lastLesson(s.id);return `<tr data-sid="${s.id}"><td class="nm">${esc(s.name)}${clinicIds.includes(s.id)?' <span class="badge" style="background:#F3F0FF;color:#6741D9">클리닉 날</span>':''}${(a&&a.room)||(b&&b.room)?` <span class="badge" style="background:#FFE4D6;color:#8A3B12">클리닉실${b&&b.time?' '+esc(b.time):''}${a&&a.pass?' · 단어 '+esc(a.pass):''}</span>`:a||b?' <span class="badge" style="background:#E7F5EA;color:#2F9E44">저장됨</span>':''}</td>
     <td><input class="wd-l" value="${esc(a?a.lesson:'')}" placeholder="${ll?'지난번 '+esc(ll):'예: 12강'}" style="width:110px"></td>
     <td><input class="wd-s" value="${esc(a?a.score:'')}" placeholder="18/20" style="width:80px"></td>
     <td style="text-align:center"><input type="checkbox" class="wd-c" ${clCame(b)?'checked':''}>${b&&b.att&&b.att!=='present'?` <span class="muted" style="font-size:12px">${ATTN[b.att]}</span>`:''}</td>
