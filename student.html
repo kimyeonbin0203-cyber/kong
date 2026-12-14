@@ -178,13 +178,20 @@ function go(k){ST.tab=k;ST.msg='';render();window.scrollTo(0,0)}
 function render(){const d=ST.data,pr=ST.prof;$('hdr').hidden=false;
   const nm=d&&d.name||pr.name||pr.login||'',now=new Date();
   $('hdate').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일${d&&d.grade?' · '+d.grade:''}`;
-  $('who').textContent=ST.tab==='me'?'내 정보':`안녕, ${nm.length>2?nm.slice(-2):nm}`;
+  $('who').textContent=ST.tab==='me'?'내 정보':headline(d,nm.length>2?nm.slice(-2):nm);
   $('meb').textContent=nm.slice(-1)||'나';$('meb').className='ib'+(ST.tab==='me'?' on':'');
   $('tabs').innerHTML=Object.entries(TABS).map(([k,l])=>`<button role="tab" class="${ST.tab===k?'on':''}" aria-selected="${ST.tab===k}" onclick="go('${k}')">${l}</button>`).join('');
   const on=$('tabs').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'nearest',block:'nearest'});
   let body;if(ST.tab==='me')body=meView();else if(!d)body=`<div class="card"><div class="empty"><b>📭</b>아직 선생님이 기록을 올리지 않았어요.<br>조금 뒤에 다시 들어와 주세요.</div></div>`;
   else body=({sum:sumView,att:attView,hw:hwView,sc:scView,an:anView,cm:cmView}[ST.tab]||sumView)(d);
   $('app').innerHTML=(PV?`<div class="card" style="background:#E9E2FB;color:#4A3F8F;padding:12px 16px;font-size:13.5px"><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="load()">↻ 새로고침</button>`}
+// 맨 위 한 줄: 지금 이 학생에게 제일 중요한 것 (밀린 숙제 > 오늘 할 숙제 > 개근 > 약한 유형 > 기본)
+function headline(d,n){if(!d)return `${n}의 공부 기록`;const m=today().slice(0,7),s=(d.stats||{})[m]||{},p=pend(d),late=p.filter(t=>due(t)<today()).length;
+  if(late)return `${n}, 밀린 숙제 ${late}개 있어`;
+  if(p.length)return `${n}, 오늘 숙제 ${p.length}개`;
+  const n3=(+s.p||0)+(+s.l||0)+(+s.a||0);if(n3>=3&&!s.a&&!s.l)return `${n}, ${+m.slice(5)}월 개근 중`;
+  const w=d.plan&&(d.plan.weak||[])[0];if(w&&w.type)return `${n}, 이번 목표는 ${w.type}`;
+  return `${n}의 ${+m.slice(5)}월`}
 const fmtDT=s=>{const x=new Date(s);if(isNaN(x))return '';return `${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
 const md=s=>{const[,m,dd]=String(s).split('-');return m?`${+m}/${+dd}`:''};
 const pct=(c,t)=>t?Math.round(c/t*100):null;
