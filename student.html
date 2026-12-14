@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="YeonBase 학생">
 <meta name="application-name" content="YeonBase 학생">
 <link rel="manifest" href="student.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -146,7 +148,7 @@ async function rest(path,retry){const tk=await token();
 
 // ── 화면 ──
 function loginView(msg,id){$('hdr').hidden=true;$('app').innerHTML=`<form class="card login form" onsubmit="login(event)" autocomplete="on">
-  <div class="brand"><small>연빈쌤</small>YeonBase 학생</div>
+  <img src="icons/logo.svg" alt="" width="56" height="56" style="display:block;border-radius:14px"><div class="brand"><small>연빈쌤</small>YeonBase 학생</div>
   <p class="muted" style="margin:0">선생님이 알려 준 아이디와 비밀번호로 로그인해요.</p>
   <label>아이디<input id="lid" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required value="${esc(id||'')}"></label>
   <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" required></label>
@@ -160,7 +162,7 @@ async function login(e){e.preventDefault();const id=$('lid').value.trim().toLowe
   catch(x){loginView(x.message,id)}}
 async function logout(){const tk=ST.sess&&ST.sess.access_token;if(tk)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}}).catch(()=>{});
   setSess(null);ST.prof=null;ST.data=null;loginView('')}
-function msgView(t,sub,btns){$('hdr').hidden=true;$('app').innerHTML=`<div class="card login"><div class="brand"><small style="color:#5B4BB7">연빈쌤</small>YeonBase 학생</div><p style="font-weight:700;margin:12px 0 4px">${t}</p><p class="muted" style="margin:0 0 12px">${sub||''}</p>${btns||''}</div>`}
+function msgView(t,sub,btns){$('hdr').hidden=true;$('app').innerHTML=`<div class="card login"><img src="icons/logo.svg" alt="" width="56" height="56" style="display:block;border-radius:14px;margin-bottom:10px"><div class="brand"><small style="color:#5B4BB7">연빈쌤</small>YeonBase 학생</div><p style="font-weight:700;margin:12px 0 4px">${t}</p><p class="muted" style="margin:0 0 12px">${sub||''}</p>${btns||''}</div>`}
 async function load(first){if(first)msgView('불러오는 중…');
   if(PV){try{const v=await rest('student_view?select=data,updated_at&sid=eq.'+encodeURIComponent(PV));
       if(!v||!v[0])return msgView('미리보기를 열 수 없어요','이 학생의 학생 화면 기록이 아직 없거나, 선생님 계정으로 로그인되어 있지 않아요.','<a class="b" href="index.html" style="text-align:center;text-decoration:none">선생님 앱으로</a>');

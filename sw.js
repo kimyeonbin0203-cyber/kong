@@ -1,6 +1,6 @@
 // YeonBase 서비스워커: 화면 파일은 네트워크 우선(새 버전 바로 반영), 오프라인이면 저장해 둔 것으로 열기
-const CACHE = 'kong-v147';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './student.html', './student.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
+const CACHE = 'kong-v148';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './student.html', './student.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));

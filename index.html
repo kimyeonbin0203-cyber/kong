@@ -12,6 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="YeonBase">
 <meta name="application-name" content="YeonBase">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <title>YeonBase · 연빈쌤</title>
@@ -515,6 +517,7 @@ button.b.g:hover,label.b.g:hover{background:#DDD3F8}
 }
 @media(max-width:340px){nav{left:4px;right:4px;padding:4px;border-radius:20px}nav button{font-size:10.5px;min-height:50px}nav button svg{width:18px;height:18px}main table th,main table td{padding:6px 3px;font-size:12px}main select{max-width:100%!important}.att-sum table,table.wk-tb{table-layout:fixed;width:100%}.att-sum th,.att-sum td,.wk-tb th,.wk-tb td{word-break:keep-all;overflow-wrap:anywhere;white-space:normal}.att-sum th:first-child{width:56px}.att-sum th:nth-child(2),.att-sum th:nth-child(3),.att-sum th:nth-child(4){width:30px}.att-sum th:nth-child(6){width:40px}.wk-tb th:first-child{width:48px}.wk-tb th:nth-child(3),.wk-tb th:nth-child(4){width:58px}.wk-tb td *{white-space:nowrap}.wk-tb select{width:100%;min-width:0;padding:4px 2px;font-size:12px}}
 @media print{.tt-m{display:none!important}.tt{display:table!important}}
+.brandh{display:flex;align-items:center;gap:10px}.brandh .lg{flex:none;width:36px;height:36px;border-radius:9px}@media(max-width:760px){.brandh .lg{width:28px;height:28px;border-radius:7px}.brandh{gap:8px}}
 @media print{body::before{display:none}#sbGate{display:none}}
 @media print{body{background:#fff!important;background-image:none!important}.card{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ddd!important;border-radius:10px}.card::before{display:none}}
 @media print{aside,nav,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}main{padding:0;margin:0}}
@@ -522,7 +525,7 @@ button.b.g:hover,label.b.g:hover{background:#DDD3F8}
 </head>
 <body>
 <aside>
-  <h1><small>연빈쌤</small>YeonBase</h1>
+  <h1 class="brandh"><img class="lg" src="icons/logo.svg" alt="" width="36" height="36"><span><small>연빈쌤</small>YeonBase</span></h1>
   <nav id="nav"></nav>
   <div class="side-foot">
     <div id="sync" style="font-size:12px;text-align:center;color:#aaa"></div>
@@ -747,7 +750,7 @@ function sbGate(kind,msg){SBS.gate=kind;let o=$('sbGate');if(!kind){if(o)o.remov
   if(!o){o=document.createElement('div');o.id='sbGate';document.body.appendChild(o)}
   const em=SBS.sess&&SBS.sess.user&&SBS.sess.user.email||'';
   const err=msg&&kind!=='notTeacher'?`<p class="sbg-err" role="alert">${esc(msg)}</p>`:'';
-  const head='<div class="sbg-logo"><small>연빈쌤</small>YeonBase</div>';
+  const head='<div class="sbg-logo"><img src="icons/logo.svg" alt="" width="52" height="52" style="display:block;margin-bottom:10px"><small>연빈쌤</small>YeonBase</div>';
   if(kind==='login')o.innerHTML=`<form class="card sbg" onsubmit="sbLogin(event)">${head}<h2>선생님 로그인</h2>${err}
     <label>이메일<input id="sbE" type="email" autocomplete="username" inputmode="email" required value="${esc(em)}"></label>
     <label>비밀번호<input id="sbP" type="password" autocomplete="current-password" required minlength="6"></label>
