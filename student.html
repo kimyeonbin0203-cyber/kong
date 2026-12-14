@@ -40,6 +40,18 @@ header{padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inse
 .tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;padding:0 6px;overflow:visible}
 .tabs button{white-space:nowrap;border-radius:999px;border:none;background:none;color:var(--muted);padding:11px 0;font-size:14px;min-height:46px;min-width:0;cursor:pointer}
 .tabs button.on{background:#22202B;color:#FBF7F2;font-weight:700}
+/* 아래로 스크롤하면: 위엔 로고만 있는 작은 띠, 아래 메뉴는 지금 탭 하나로 접힘 (body.mini) */
+.tabs{left:50%!important;right:auto!important;transform:translateX(-50%);width:calc(100% - 24px - env(safe-area-inset-left) - env(safe-area-inset-right));transition:width .28s cubic-bezier(.2,.8,.2,1)}
+body.mini .tabs{width:84px;grid-template-columns:1fr;cursor:pointer}
+body.mini .tabs button:not(.on){display:none}
+body.mini .tabs:not(:has(.on)) button:first-child{display:block}
+body.mini .tabs button.on{animation:navPop .28s ease}
+@keyframes navPop{from{transform:scale(.85)}to{transform:none}}
+#mbar{position:fixed;z-index:21;top:0;left:0;right:0;height:calc(46px + env(safe-area-inset-top));padding-top:env(safe-area-inset-top);display:flex;align-items:center;justify-content:center;background:rgba(251,247,242,.96);border-bottom:1px solid #EFE9E1;transform:translateY(-100%);transition:transform .25s ease;pointer-events:none}
+#mbar img{width:28px;height:28px;border-radius:8px}
+body.mini #mbar{transform:none;pointer-events:auto}
+@media(max-width:360px){.tabs{width:calc(100% - 12px)}}
+@media(prefers-reduced-motion:reduce){.tabs,#mbar,.tabs button{transition:none!important;animation:none!important}}
 .card{position:relative;margin:12px 0 0;padding:18px 20px;border-radius:28px;color:#22202B;background:#FFFFFF;box-shadow:0 1px 0 var(--line);overflow-wrap:anywhere}
 .card h2{margin:0 0 12px;font-size:16px}.card h3{margin:16px 0 6px;font-size:14.5px}
 .card.dark{background:#22202B;color:#FBF7F2}.card.dark .muted{color:#CFC8E8}
@@ -116,6 +128,7 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 <body>
 <header id="hdr" hidden><div class="hd"><div class="hi"><small id="hdate"></small><h1 id="who"></h1></div><button class="ib" id="meb" aria-label="내 정보" onclick="go('me')"></button></div>
 <nav class="tabs" id="tabs" role="tablist" aria-label="메뉴"></nav></header>
+<div id="mbar" aria-hidden="true" onclick="scrollTo({top:0,behavior:'smooth'})"><img src="icons/logo.svg" alt=""></div>
 <div class="wrap" id="app"></div>
 <script>
 const SB_URL='https://zpmoyfwrppguugozwklk.supabase.co',SB_KEY='sb_publishable_DPaQkDE18cTw_3yqHyeNYQ_7QV1r4jz',SKEY='kong-sb-student',DOMAIN='@kong.student';
@@ -353,6 +366,11 @@ async function changePw(e){e.preventDefault();const p0=$('p0').value,p1=$('p1').
     setSess(s);await auth('user',{password:p1},s.access_token,'PUT');ST.msg='비밀번호를 바꿨어요 ✔';render()}
   catch(x){er(x.message);b.disabled=false;b.textContent='비밀번호 바꾸기'}}
 
+// 아래로 스크롤 → 접기(body.mini), 위로·맨 위·접힌 메뉴 누르기 → 펼치기
+(function(){let y0=scrollY,acc=0;const set=on=>document.body.classList.toggle('mini',!!on&&!$('hdr').hidden);
+  addEventListener('scroll',()=>{const y=scrollY,d=y-y0;y0=y;if(y<60){acc=0;return set(false)}
+    acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;if(acc>24)set(true);else if(acc<-24)set(false)},{passive:true});
+  document.addEventListener('click',e=>{if(document.body.classList.contains('mini')&&e.target.closest('#tabs')){e.preventDefault();e.stopPropagation();acc=0;set(false)}},true)})();
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&Date.now()-ST.loadedAt>60000)load()});
 (function(){let s=null;try{s=JSON.parse(localStorage.getItem(PV?TKEY:SKEY)||'null')}catch(e){}
   if(s&&s.refresh_token&&s.user&&s.user.id){ST.sess=s;load(true)}
