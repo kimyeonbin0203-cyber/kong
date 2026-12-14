@@ -9,12 +9,12 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="콩습관리">
-<meta name="application-name" content="콩습관리">
+<meta name="apple-mobile-web-app-title" content="YeonBase">
+<meta name="application-name" content="YeonBase">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-<title>콩습관리 · 연빈쌤</title>
+<title>YeonBase · 연빈쌤</title>
 <style>
 :root{color-scheme:light}
 *{box-sizing:border-box}
@@ -522,7 +522,7 @@ button.b.g:hover,label.b.g:hover{background:#DDD3F8}
 </head>
 <body>
 <aside>
-  <h1><small>연빈쌤</small>콩습관리</h1>
+  <h1><small>연빈쌤</small>YeonBase</h1>
   <nav id="nav"></nav>
   <div class="side-foot">
     <div id="sync" style="font-size:12px;text-align:center;color:#aaa"></div>
@@ -747,7 +747,7 @@ function sbGate(kind,msg){SBS.gate=kind;let o=$('sbGate');if(!kind){if(o)o.remov
   if(!o){o=document.createElement('div');o.id='sbGate';document.body.appendChild(o)}
   const em=SBS.sess&&SBS.sess.user&&SBS.sess.user.email||'';
   const err=msg&&kind!=='notTeacher'?`<p class="sbg-err" role="alert">${esc(msg)}</p>`:'';
-  const head='<div class="sbg-logo"><small>연빈쌤</small>콩습관리</div>';
+  const head='<div class="sbg-logo"><small>연빈쌤</small>YeonBase</div>';
   if(kind==='login')o.innerHTML=`<form class="card sbg" onsubmit="sbLogin(event)">${head}<h2>선생님 로그인</h2>${err}
     <label>이메일<input id="sbE" type="email" autocomplete="username" inputmode="email" required value="${esc(em)}"></label>
     <label>비밀번호<input id="sbP" type="password" autocomplete="current-password" required minlength="6"></label>
@@ -1794,7 +1794,7 @@ function nextSession(g,from){const days=new Set(g.slots.map(s=>s.day));const[y,m
 const gKey=g=>g?'__ids:'+g.ids.join(','):'';
 const cleanDoc=s=>String(s||'').replace(/^(Microsoft (Word|Excel|PowerPoint)|한컴오피스 한글|Adobe Acrobat[^-]*)\s*-\s*/i,'').trim()||'(이름 없음)';
 function loadPrints(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{const rows=parseCsv(t);if(rows.length<2)return alert('인쇄 기록이 비어 있어요. 그날 인쇄한 게 없거나 인쇄 기록이 꺼져 있었어요.');
-  const h=rows[0].map(x=>x.trim()),ix=k=>h.indexOf(k);if(ix('시각')<0||ix('문서')<0)return alert('콩습관리 인쇄기록 파일(.csv)이 아니에요');
+  const h=rows[0].map(x=>x.trim()),ix=k=>h.indexOf(k);if(ix('시각')<0||ix('문서')<0)return alert('YeonBase 인쇄기록 파일(.csv)이 아니에요');
   S.prn=rows.slice(1).map(r=>{const date=r[ix('날짜')]||S.evDate,time=r[ix('시각')],doc=cleanDoc(r[ix('문서')]),g=guessGroup(doc);
     return{date,time,doc,pages:+r[ix('페이지')]||null,gk:g?g.key:'',give:g?nextGive(g,date):date,guessed:!!g}});render()})}
 // 그룹을 바꾸면 줄 날짜를 그 학생들의 다음 수업일로

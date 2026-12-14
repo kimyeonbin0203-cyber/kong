@@ -1,6 +1,6 @@
 {
-  "name": "콩습관리 학생",
-  "short_name": "콩습관리 학생",
+  "name": "YeonBase 학생",
+  "short_name": "YeonBase 학생",
   "description": "연빈쌤 학생 페이지 — 출결·숙제·성적·문제 분석·코멘트",
   "lang": "ko",
   "id": "./student.html",

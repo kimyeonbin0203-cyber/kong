@@ -9,14 +9,14 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="콩습관리 학생">
-<meta name="application-name" content="콩습관리 학생">
+<meta name="apple-mobile-web-app-title" content="YeonBase 학생">
+<meta name="application-name" content="YeonBase 학생">
 <link rel="manifest" href="student.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
-<title>콩습관리 학생 · 연빈쌤</title>
+<title>YeonBase 학생 · 연빈쌤</title>
 <style>
 :root{color-scheme:light;--bg:#FBF7F2;--ink:#22202B;--muted:#5F5A6B;--lav:#E9E2FB;--lav-t:#4A3F8F;--peach:#FFE4D6;--peach-t:#8A4320;--mint:#D8F3E4;--mint-t:#1F6B45;--pur:#7B68EE;--link:#5B4BB7;--line:#EFE8DD;--red:#C2410C;--amber:#B7791F;--green:#2F855A;--accent:#7B68EE;--accent-l:#B9AEF5}
 *{box-sizing:border-box}
@@ -144,7 +144,7 @@ async function rest(path,retry){const tk=await token();
 
 // ── 화면 ──
 function loginView(msg,id){$('hdr').hidden=true;$('app').innerHTML=`<form class="card login form" onsubmit="login(event)" autocomplete="on">
-  <div class="brand"><small>연빈쌤</small>콩습관리 학생</div>
+  <div class="brand"><small>연빈쌤</small>YeonBase 학생</div>
   <p class="muted" style="margin:0">선생님이 알려 준 아이디와 비밀번호로 로그인해요.</p>
   <label>아이디<input id="lid" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required value="${esc(id||'')}"></label>
   <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" required></label>
@@ -158,7 +158,7 @@ async function login(e){e.preventDefault();const id=$('lid').value.trim().toLowe
   catch(x){loginView(x.message,id)}}
 async function logout(){const tk=ST.sess&&ST.sess.access_token;if(tk)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}}).catch(()=>{});
   setSess(null);ST.prof=null;ST.data=null;loginView('')}
-function msgView(t,sub,btns){$('hdr').hidden=true;$('app').innerHTML=`<div class="card login"><div class="brand" style="color:#0B0B0C"><small style="color:#4F7A00">연빈쌤</small>콩습관리 학생</div><p style="font-weight:700;margin:12px 0 4px">${t}</p><p class="muted" style="margin:0 0 12px">${sub||''}</p>${btns||''}</div>`}
+function msgView(t,sub,btns){$('hdr').hidden=true;$('app').innerHTML=`<div class="card login"><div class="brand"><small style="color:#5B4BB7">연빈쌤</small>YeonBase 학생</div><p style="font-weight:700;margin:12px 0 4px">${t}</p><p class="muted" style="margin:0 0 12px">${sub||''}</p>${btns||''}</div>`}
 async function load(first){if(first)msgView('불러오는 중…');
   try{const p=await rest('profiles?select=role,sid,name,login&uid=eq.'+encodeURIComponent(ST.sess.user.id));
     const pr=p&&p[0];if(!pr||pr.role!=='student'){
