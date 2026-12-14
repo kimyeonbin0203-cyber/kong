@@ -200,8 +200,8 @@ function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${M
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
   const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
-  const ls=sc[0],ty=typeStats(d.analyses||[]).filter(t=>t.type!=='기타').map(t=>({...t,r:pct(t.correct,t.total)}));
-  const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.slice().sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
+  const ls=sc[0],ty=typeStats(d.analyses||[]).map(t=>({...t,r:pct(t.correct,t.total)}));
+  const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.filter(t=>t.type!=='기타').sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
   return `<div class="bento">
     <div class="tile lav w2"><div style="display:flex;flex-direction:column;gap:6px"><span>${+m.slice(5)}월 출석</span><b>${ar!=null?ar+'%':'-'}</b><small>${an2?`수업 ${an2}회 중 ${ap+al}회 출석`:'아직 기록 없음'}</small></div>
       <svg class="ring" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="none" stroke="#FFFFFF" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#7B68EE" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} 214" transform="rotate(-90 43 43)"${dash?'':' opacity="0"'}/></svg></div>
