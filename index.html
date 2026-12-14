@@ -786,7 +786,9 @@ async function sbCreateStudent(sid){const st=D.students.find(s=>s.id===sid);if(!
   S.acOpen=null;S.acErr=null;S.acDone={sid,login};SBS.profiles=null;await sbLoadProfiles();sbQueueSV()}
 let acArm=null;
 async function sbUnlink(uid,btn){if(acArm!==uid){acArm=uid;btn.textContent='한 번 더 누르면 해제';btn.style.fontWeight='bold';setTimeout(()=>{if(acArm===uid){acArm=null;btn.textContent='연결 해제';btn.style.fontWeight=''}},4000);return}
-  acArm=null;btn.disabled=true;try{await sbRest('DELETE','profiles?uid=eq.'+encodeURIComponent(uid),undefined,{Prefer:'return=minimal'});S.acDone=null}catch(e){S.acErr='해제 실패: '+e.message}
+  acArm=null;btn.disabled=true;try{let gone=false;
+    try{const r=await sbRest('POST','rpc/delete_student_account',{p_uid:uid});gone=r==='ok'||(r&&r.delete_student_account==='ok')}catch(e){}
+    if(!gone)await sbRest('DELETE','profiles?uid=eq.'+encodeURIComponent(uid),undefined,{Prefer:'return=minimal'});S.acDone=null}catch(e){S.acErr='해제 실패: '+e.message}
   SBS.profiles=null;sbLoadProfiles()}
 const warnBox=()=>STORE_OK||MODE!=='local'?'':`<div class="card" style="background:#fff3cd;border:1px solid #f0c36d;color:#664d03">⚠️ <b>이 화면에서는 입력한 내용이 저장되지 않습니다.</b><br>
   브라우저가 저장 공간 사용을 막았습니다. 새로 고치거나 창을 닫으면 내용이 사라집니다. 크롬·엣지에서 파일을 열거나 <b>http://localhost:8765/index.html</b> 주소로 열어 주세요. 지금 입력한 내용은 왼쪽 <b>백업 저장</b>으로 파일에 남길 수 있습니다.</div>`;
