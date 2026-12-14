@@ -54,6 +54,10 @@ header{padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inse
 .ok{color:#2B7A0B;font-weight:600;font-size:14px;margin:0}.ok:empty{display:none}
 .login{max-width:400px;margin:max(40px,12vh) auto 0}
 .login .brand{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:26px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:#F3EEF9;border-radius:999px;padding:4px;gap:4px}
+.seg button{border:none;background:none;color:#5B4BB7;font:inherit;font-weight:700;font-size:15px;min-height:42px;border-radius:999px;cursor:pointer}
+.seg button.on{background:#22202B;color:#fff}
+.form select{min-height:48px;border:1.5px solid #E4E0F0;border-radius:16px;padding:0 14px;font:inherit;font-size:16px;color:#22202B;background:#fff}
 .bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 .tile{border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
 .tile.w2{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between;padding:18px 20px}
@@ -147,9 +151,38 @@ async function rest(path,retry){const tk=await token();
   catch(e){if(e.status===401&&!retry){await refresh();return rest(path,true)}throw e}}
 
 // ── 화면 ──
+const LOGO='<img src="icons/logo.svg" alt="" width="56" height="56" style="display:block;border-radius:14px"><div class="brand"><small>연빈쌤</small>YeonBase 학생</div>';
+const seg=on=>`<div class="seg" role="tablist"><button type="button" role="tab" aria-selected="${on==='su'}" class="${on==='su'?'on':''}" onclick="signupView()">회원가입</button><button type="button" role="tab" aria-selected="${on==='li'}" class="${on==='li'?'on':''}" onclick="loginView()">로그인</button></div>`;
+const GRADES=['초4','초5','초6','중1','중2','중3','고1','고2','고3'];
+// 처음 온 기기는 회원가입부터, 한 번이라도 로그인했던 기기는 로그인부터
+function startView(){let had=false;try{had=!!localStorage.getItem('kong-stu-had')}catch(e){}had?loginView():signupView()}
+function signupView(msg,v){v=v||{};$('hdr').hidden=true;$('app').innerHTML=`<form class="card login form" onsubmit="signup(event)" autocomplete="on">
+  ${LOGO}${seg('su')}
+  <label>이름<input id="sname" autocomplete="name" maxlength="20" required value="${esc(v.name||'')}"></label>
+  <label>아이디 <span class="muted" style="font-weight:400">영문 소문자·숫자 4~20자</span><input id="sid" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" pattern="[a-z0-9]{4,20}" required value="${esc(v.id||'')}"></label>
+  <label>비밀번호 <span class="muted" style="font-weight:400">6자 이상</span><input id="spw" type="password" autocomplete="new-password" minlength="6" required></label>
+  <label>비밀번호 확인<input id="spw2" type="password" autocomplete="new-password" minlength="6" required></label>
+  <label>학년<select id="sgr" required><option value="">고르기</option>${GRADES.map(g=>`<option${v.gr===g?' selected':''}>${g}</option>`).join('')}</select></label>
+  <p class="err" id="lerr" role="alert">${esc(msg||'')}</p>
+  <button class="b" id="lbtn" type="submit">가입하기</button>
+  <p class="muted" style="margin:0;font-size:13px">가입하면 선생님이 확인한 뒤부터 내 기록이 보여요.</p></form>`;
+  setTimeout(()=>{const f=$(v.name?'spw':'sname');f&&f.focus()},0)}
+async function signup(e){e.preventDefault();const v={name:$('sname').value.trim(),id:$('sid').value.trim().toLowerCase(),gr:$('sgr').value},pw=$('spw').value,pw2=$('spw2').value;
+  if(!v.name)return signupView('이름을 써 주세요',v);
+  if(!/^[a-z0-9]{4,20}$/.test(v.id))return signupView('아이디는 영문 소문자·숫자 4~20자로 해 주세요',v);
+  if(pw.length<6)return signupView('비밀번호는 6자 이상으로 해 주세요',v);
+  if(pw!==pw2)return signupView('비밀번호 확인이 달라요',v);
+  if(!v.gr)return signupView('학년을 골라 주세요',v);
+  const b=$('lbtn');b.disabled=true;b.textContent='가입하는 중…';
+  try{let j=await auth('signup',{email:v.id+DOMAIN,password:pw,data:{name:v.name,grade:v.gr}});
+    if(!j||!j.access_token)j=await auth('token?grant_type=password',{email:v.id+DOMAIN,password:pw});
+    setSess(pack(j));try{localStorage.setItem('kong-stu-had','1')}catch(x){}
+    try{await rpc('request_student',{p_name:v.name,p_grade:v.gr})}catch(x){}await load(true)}
+  catch(x){signupView(x.status===422&&/already|exists|가입/i.test(x.message)||/already registered/i.test(x.message)?'이미 쓰고 있는 아이디예요. 다른 아이디로 해 주세요':x.message,v)}}
+async function rpc(fn,body){const tk=await token();return req(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(body)})}
 function loginView(msg,id){$('hdr').hidden=true;$('app').innerHTML=`<form class="card login form" onsubmit="login(event)" autocomplete="on">
-  <img src="icons/logo.svg" alt="" width="56" height="56" style="display:block;border-radius:14px"><div class="brand"><small>연빈쌤</small>YeonBase 학생</div>
-  <p class="muted" style="margin:0">선생님이 알려 준 아이디와 비밀번호로 로그인해요.</p>
+  ${LOGO}${seg('li')}
+  <p class="muted" style="margin:0">가입한 아이디와 비밀번호로 로그인해요.</p>
   <label>아이디<input id="lid" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required value="${esc(id||'')}"></label>
   <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" required></label>
   <p class="err" id="lerr" role="alert">${esc(msg||'')}</p>
@@ -158,7 +191,7 @@ function loginView(msg,id){$('hdr').hidden=true;$('app').innerHTML=`<form class=
 async function login(e){e.preventDefault();const id=$('lid').value.trim().toLowerCase(),pw=$('lpw').value;
   if(!id||!pw)return;const b=$('lbtn');b.disabled=true;b.textContent='로그인 중…';
   const email=id.includes('@')?id:id+DOMAIN;
-  try{setSess(pack(await auth('token?grant_type=password',{email,password:pw})));await load(true)}
+  try{setSess(pack(await auth('token?grant_type=password',{email,password:pw})));try{localStorage.setItem('kong-stu-had','1')}catch(x){}await load(true)}
   catch(x){loginView(x.message,id)}}
 async function logout(){const tk=ST.sess&&ST.sess.access_token;if(tk)fetch(SB_URL+'/auth/v1/logout',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}}).catch(()=>{});
   setSess(null);ST.prof=null;ST.data=null;loginView('')}
@@ -169,7 +202,13 @@ async function load(first){if(first)msgView('불러오는 중…');
       ST.data=v[0].data;ST.upd=v[0].updated_at;ST.prof={role:'preview',name:ST.data.name||'',login:''};ST.loadedAt=Date.now();render()}
     catch(e){msgView('미리보기를 열 수 없어요',esc(e.message)+'<br>선생님 앱에서 로그인한 뒤 다시 열어 주세요.','<a class="b" href="index.html" style="text-align:center;text-decoration:none">선생님 앱으로</a>')}return}
   try{const p=await rest('profiles?select=role,sid,name,login&uid=eq.'+encodeURIComponent(ST.sess.user.id));
-    const pr=p&&p[0];if(!pr||pr.role!=='student'){
+    let pr=p&&p[0];
+    // 가입은 됐는데 대기 등록이 빠진 경우(그때 연결 오류 등): 가입 때 적은 이름·학년으로 다시 등록
+    if(!pr&&!load.retried){load.retried=1;try{const u=await req(SB_URL+'/auth/v1/user',{headers:{apikey:SB_KEY,Authorization:'Bearer '+await token()}}),m=u&&u.user_metadata||{};
+      if(m.name){await rpc('request_student',{p_name:m.name,p_grade:m.grade||''});return load(first)}}catch(x){}}
+    if(pr&&pr.role==='pending')return msgView(`${esc(pr.name||'')} 가입 완료!`,'선생님이 확인하면 내 출결·숙제·성적이 여기 보여요. 확인되면 다시 들어와 주세요.<br>아이디 <b>'+esc(pr.login||'')+'</b>',
+      '<button class="b" onclick="load(true)" style="margin-bottom:8px">확인됐는지 보기</button><button class="b g" onclick="logout()">로그아웃</button>');
+    if(!pr||pr.role!=='student'){
       return msgView('학생 계정이 아니에요',pr&&pr.role==='teacher'?'선생님은 선생님 앱에서 로그인해 주세요.':'선생님께 계정 연결을 부탁해 주세요.',
         (pr&&pr.role==='teacher'?'<a class="b" href="index.html" style="text-align:center;text-decoration:none;margin-bottom:8px">선생님 앱으로</a>':'')+'<button class="b g" onclick="logout()">로그아웃</button>')}
     ST.prof=pr;const v=await rest('student_view?select=data,updated_at&sid=eq.'+encodeURIComponent(pr.sid));
@@ -312,7 +351,7 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
 (function(){let s=null;try{s=JSON.parse(localStorage.getItem(PV?TKEY:SKEY)||'null')}catch(e){}
   if(s&&s.refresh_token&&s.user&&s.user.id){ST.sess=s;load(true)}
   else if(PV)msgView('선생님 로그인이 필요해요','이 주소는 선생님용 미리보기예요. 선생님 앱에서 로그인한 뒤 학생 탭의 「학생 화면 보기」를 눌러 주세요.','<a class="b" href="index.html" style="text-align:center;text-decoration:none">선생님 앱으로</a>');
-  else loginView('')})();
+  else startView()})();
 // PWA: 자기 주소로 열렸을 때만 서비스워커
 (function(){try{if(!('serviceWorker' in navigator)||window.top!==window)return;if(location.protocol!=='https:'&&!/^(localhost|127\.0\.0\.1)$/.test(location.hostname))return;
   window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}catch(e){}})();

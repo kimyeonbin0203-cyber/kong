@@ -518,6 +518,7 @@ button.b.g:hover,label.b.g:hover{background:#DDD3F8}
 @media(max-width:340px){nav{left:4px;right:4px;padding:4px;border-radius:20px}nav button{font-size:10.5px;min-height:50px}nav button svg{width:18px;height:18px}main table th,main table td{padding:6px 3px;font-size:12px}main select{max-width:100%!important}.att-sum table,table.wk-tb{table-layout:fixed;width:100%}.att-sum th,.att-sum td,.wk-tb th,.wk-tb td{word-break:keep-all;overflow-wrap:anywhere;white-space:normal}.att-sum th:first-child{width:56px}.att-sum th:nth-child(2),.att-sum th:nth-child(3),.att-sum th:nth-child(4){width:30px}.att-sum th:nth-child(6){width:40px}.wk-tb th:first-child{width:48px}.wk-tb th:nth-child(3),.wk-tb th:nth-child(4){width:58px}.wk-tb td *{white-space:nowrap}.wk-tb select{width:100%;min-width:0;padding:4px 2px;font-size:12px}}
 @media print{.tt-m{display:none!important}.tt{display:table!important}}
 .brandh{display:flex;align-items:center;gap:10px}.brandh .lg{flex:none;width:36px;height:36px;border-radius:9px}@media(max-width:760px){.brandh .lg{width:28px;height:28px;border-radius:7px}.brandh{gap:8px}}
+.pend-bar{display:block;width:100%;text-align:left;border:none;background:#FFE4D6;color:#8A4320;font:inherit;font-size:15px;padding:12px 18px;border-radius:20px;margin:0 0 12px;cursor:pointer}.pend-bar b{color:#22202B}
 @media print{body::before{display:none}#sbGate{display:none}}
 @media print{body{background:#fff!important;background-image:none!important}.card{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ddd!important;border-radius:10px}.card::before{display:none}}
 @media print{aside,nav,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}main{padding:0;margin:0}}
@@ -734,7 +735,8 @@ async function sbStart(){sbGate(null);MODE='connecting';render();setSync('connec
   try{const rows=await sbGetAll('docs?select=id,v,data,updated_at&order=id',300);SBS.remote={};SBS.meta={};SBS.ver={};sbTake(rows);
     MODE='online';SYNC.ready=true;SYNC.sent={};
     if(!rows.length){D={students:[],attendance:{},tasks:[],scores:[],progress:[]};norm();applySeed();promote();localCache();render();sbFlush()}
-    else{sbApply();applySeed();pushRemote();render();setSync('ok')}}
+    else{sbApply();applySeed();pushRemote();render();setSync('ok')}
+    setTimeout(sbLoadProfiles,500)}
   catch(e){if(e.status===401&&!SBS.sess)return sbGate('login','다시 로그인해 주세요');MODE='local';setSync('offline');render();
     sbGate('error',(e.net?'인터넷 연결을 확인해 주세요':'저장소를 불러오지 못했어요: '+e.message));return}
   sbLoadSV();clearInterval(SBS.pollT);SBS.pollT=setInterval(sbPoll,15000)}
@@ -827,7 +829,27 @@ async function sbPublishSV(){if(MODE!=='online'||!SBS.svLoaded)return;if(SBS.svB
 
 // ── 학생 로그인 계정 (학생 탭, Supabase 모드만). 아이디 → ${아이디}@kong.student ──
 const SB_STU_DOMAIN='@kong.student';
-async function sbLoadProfiles(){if(SBS.profBusy)return;SBS.profBusy=true;try{SBS.profiles=await sbRest('GET','profiles?select=uid,sid,login,name&role=eq.student&order=login')}catch(e){SBS.profiles=null;S.acErr='계정 목록을 못 불러왔어요: '+e.message}finally{SBS.profBusy=false}render()}
+async function sbLoadProfiles(){if(SBS.profBusy)return;SBS.profBusy=true;try{let ps;
+    try{ps=await sbRest('GET','profiles?select=uid,sid,login,name,role,grade,created_at&role=in.(student,pending)&order=login')}
+    catch(e){ps=await sbRest('GET','profiles?select=uid,sid,login,name,role&role=eq.student&order=login')}// grade 칸이 아직 없을 때(가입 SQL 실행 전)
+    SBS.profiles=ps.filter(p=>p.role==='student');SBS.joinReq=ps.filter(p=>p.role==='pending')}
+  catch(e){SBS.profiles=null;S.acErr='계정 목록을 못 불러왔어요: '+e.message}finally{SBS.profBusy=false}render()}
+// 학생이 직접 가입한 계정 = pending → 선생님이 학생 명단과 연결(승인)하거나 새 학생으로 추가
+function pendingCard(){const ps=SBS.joinReq||[];if(!ps.length)return '';
+  const guess=p=>{const s=D.students.find(s=>s.name===p.name&&(!p.grade||!s.grade||s.grade===p.grade))||D.students.find(s=>s.name===p.name);return s?s.id:'__new'};
+  return `<div class="card pend-card" style="background:#FFE4D6"><h2 style="color:#8A4320">가입 요청 <span class="badge" style="background:#22202B;color:#fff">${ps.length}</span></h2>
+  <p class="muted" style="margin-top:0;font-size:13px;color:#8A4320">학생이 학생 페이지에서 직접 가입했어요. 누구인지 고르고 승인하면 그 학생 기록이 보여요.</p>
+  ${ps.map(p=>{const g=guess(p);return `<div class="row" style="background:#fff;border-radius:18px;padding:10px 12px;margin:0 0 8px;gap:8px;align-items:center">
+    <div style="flex:1 1 140px;min-width:0"><b>${esc(p.name||'')}</b> ${p.grade?`<span class="badge">${esc(p.grade)}</span>`:''}<br><span class="muted" style="font-size:12px">아이디 ${esc(p.login||'')}${p.created_at?' · '+esc(String(p.created_at).slice(5,10).replace('-','/'))+' 가입':''}</span></div>
+    <select id="pd_${esc(p.uid)}" style="flex:1 1 140px;min-width:0;color:#22202B"><option value="__new"${g==='__new'?' selected':''}>＋ 새 학생으로 추가</option>${D.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<option value="${s.id}"${g===s.id?' selected':''}>${esc(s.name)}${s.grade?' ('+esc(s.grade)+')':''}${(SBS.profiles||[]).some(x=>x.sid===s.id)?' · 계정 있음':''}</option>`).join('')}</select>
+    <button class="b" style="color:#fff" onclick="sbApprove('${esc(p.uid)}',this)">승인</button><button class="x" onclick="sbUnlink('${esc(p.uid)}',this)">거절</button></div>`}).join('')}</div>`}
+async function sbApprove(pu,btn){const p=(SBS.joinReq||[]).find(x=>x.uid===pu);if(!p)return;let sid=$('pd_'+pu).value;btn.disabled=true;btn.textContent='승인 중…';
+  try{if(sid==='__new'){const s={id:uid(),name:p.name||p.login,grade:p.grade||'',school:'',phone:'',memo:''};D.students.push(s);sid=s.id;norm();save()}
+    const st=D.students.find(s=>s.id===sid);
+    await sbRest('PATCH','profiles?uid=eq.'+encodeURIComponent(pu),{role:'student',sid,name:st?st.name:p.name},{Prefer:'return=minimal'});
+    S.acDone={sid,login:p.login};S.acErr=null}
+  catch(e){S.acErr='승인 실패: '+e.message}
+  SBS.profiles=null;await sbLoadProfiles();sbQueueSV()}
 const stuPageUrl=()=>{try{return new URL('student.html',location.href).href.replace(/\?.*$/,'')}catch(e){return 'student.html'}};
 function stuAccountCard(){if(!SBMODE||MODE!=='online')return '';
   if(SBS.profiles==null){if(!SBS.profBusy&&!S.acErr)setTimeout(sbLoadProfiles,0);return `<div class="card"><h2>학생 로그인 계정</h2><p class="muted">${S.acErr?esc(S.acErr)+' <button class="b g" onclick="S.acErr=null;sbLoadProfiles()">다시</button>':'불러오는 중…'}</p></div>`}
@@ -932,7 +954,8 @@ function render(){
   // 대시보드·리포트(인쇄용) 외 탭은 벤토 그리드로 감쌈 (칸 배치는 .t-탭이름 CSS)
   if(hwSyncAll())setTimeout(save,0);
   const body=V[S.tab]();
-  $('main').innerHTML=warnBox()+sub+(S.tab==='dashboard'||S.tab==='report'?body:`<div class="tabgrid t-${S.tab}">${body}</div>`);prLabels();
+  const pn=SBMODE&&(SBS.joinReq||[]).length?`<button class="pend-bar" onclick="goTab('students');setTimeout(()=>{const c=document.querySelector('.pend-card');c&&c.scrollIntoView({behavior:'smooth',block:'start'})},60)">🙋 학생 가입 요청 <b>${SBS.joinReq.length}명</b> · 눌러서 승인하기 →</button>`:'';
+  $('main').innerHTML=warnBox()+pn+sub+(S.tab==='dashboard'||S.tab==='report'?body:`<div class="tabgrid t-${S.tab}">${body}</div>`);prLabels();
   if(S.tab==='students'&&S.stuQ)filterStu();
   if(S.tab==='scores')drawCharts();
   if(S.tab==='student')drawStudentCharts();
@@ -991,7 +1014,7 @@ students(){
    <td>${telLine('학부모',s.phone)}${telLine('학생',s.sphone)}</td>
    <td class="memo">${esc(s.memo)||'<span class="muted">-</span>'}</td>
    <td style="text-align:right"><button class="x" onclick="delStudent('${s.id}',this)">삭제</button></td></tr>`).join('')||'<tr><td colspan=4 class="muted">등록된 학생이 없습니다.</td></tr>'}
-  </tbody></table></div>${textbookCard()}${stuAccountCard()}`},
+  </tbody></table></div>${textbookCard()}${pendingCard()}${stuAccountCard()}`},
 attendance(){
   const day=D.attendance[S.attDate]||{};
   const cnt={present:0,late:0,absent:0};Object.values(day).forEach(v=>cnt[v]++);
