@@ -171,10 +171,12 @@ const due=t=>t.due||t.date;
 const pend=d=>(d.tasks||[]).filter(t=>!t.done&&due(t)<=today());
 
 // 요약
+// 출석률: 지금까지 수업한 날(출석·지각·결석 기록이 있는 날) 기준
+function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${Math.round((p+l)/n*100)}%</b><small>수업 ${n}회 중 ${p+l}회 출석</small>`:'<b>-</b><small>기록 없음</small>'}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
   return `<div class="card"><h2>${+m.slice(5)}월 한눈에 보기</h2><div class="stats">
-    <div class="stat"><span>출석률</span><b>${s.rate!=null?s.rate+'%':'-'}</b><small>${s.came!=null?`${s.came}/${s.den}회`:'기록 없음'}</small></div>
+    <div class="stat"><span>출석률</span>${attStat(s)}</div>
     <div class="stat"><span>숙제 완료율</span><b>${s.hn?pct(s.hd,s.hn)+'%':'-'}</b><small>${s.hn?`${s.hd}/${s.hn}개`:'숙제 없음'}</small></div>
     <div class="stat"><span>밀린 숙제</span><b>${p.length}개</b><small>${p.length?'확인해 주세요':'잘하고 있어요'}</small></div></div></div>
   ${p.length?`<div class="card"><h2>지금 할 숙제</h2><ul class="ls">${p.slice(0,5).map(hwLi).join('')}</ul>${p.length>5?`<button class="link" onclick="go('hw')">숙제 전체 보기 →</button>`:''}</div>`:''}
@@ -196,7 +198,7 @@ function attView(d){const m=ST.calM,[y,mo]=m.split('-').map(Number),first=new Da
   return `<div class="card"><div class="calh"><button onclick="moveM(-1)" aria-label="이전 달">◀</button><b>${y}년 ${mo}월</b><button onclick="moveM(1)" aria-label="다음 달">▶</button></div>
   <div class="cal">${DAYS.map(x=>`<div class="w">${x}</div>`).join('')}${cells.join('')}</div>
   <div class="legend"><span><b style="color:var(--green)">○</b> 출석</span><span><b style="color:var(--amber)">△</b> 지각</span><span><b style="color:var(--red)">×</b> 결석</span><span><span class="cl" style="font-size:11px;font-weight:700;background:rgba(90,120,255,.18);color:#2B47B8;border-radius:6px;padding:0 3px">클</span> 클리닉</span></div></div>
-  <div class="card"><h2>${mo}월 출결</h2><div class="stats"><div class="stat"><span>출석률</span><b>${s.rate!=null?s.rate+'%':'-'}</b><small>${s.came!=null?`${s.came}/${s.den}회`:'기록 없음'}</small></div>
+  <div class="card"><h2>${mo}월 출결</h2><div class="stats"><div class="stat"><span>출석률</span>${attStat(s)}</div>
   <div class="stat"><span>출석·지각·결석</span><b style="font-size:19px">${s.p||0}·${s.l||0}·${s.a||0}</b></div><div class="stat"><span>클리닉</span><b>${cl.length}회</b></div></div>
   ${cl.some(c=>c.did)?`<h3>클리닉에서 한 것</h3><ul class="ls">${cl.filter(c=>c.did).map(c=>`<li><span class="d">${md(c.date)}</span><span class="t">${esc(c.did)}</span></li>`).join('')}</ul>`:''}</div>`}
 function moveM(k){let[y,m]=ST.calM.split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}ST.calM=`${y}-${String(m).padStart(2,'0')}`;render()}
