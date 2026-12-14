@@ -3,98 +3,112 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B0B0C">
+<meta name="theme-color" content="#FBF7F2">
 <meta name="color-scheme" content="light">
 <meta name="format-detection" content="telephone=no">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="콩습관리 학생">
 <meta name="application-name" content="콩습관리 학생">
 <link rel="manifest" href="student.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Dodum&family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <title>콩습관리 학생 · 연빈쌤</title>
 <style>
-:root{color-scheme:light;--bg:#0B0B0C;--ink:#0B0B0C;--accent:#C6F432;--accent-t:#4F7A00;--accent-l:#A3D21C;--muted:#3A3A40;--red:#D9480F;--amber:#E8A317;--green:#2F9E44}
+:root{color-scheme:light;--bg:#FBF7F2;--ink:#22202B;--muted:#5F5A6B;--lav:#E9E2FB;--lav-t:#4A3F8F;--peach:#FFE4D6;--peach-t:#8A4320;--mint:#D8F3E4;--mint-t:#1F6B45;--pur:#7B68EE;--link:#5B4BB7;--line:#EFE8DD;--red:#C2410C;--amber:#B7791F;--green:#2F855A;--accent:#7B68EE;--accent-l:#B9AEF5}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{margin:0;min-height:100vh;min-height:100dvh;font-family:"Malgun Gothic","Apple SD Gothic Neo",-apple-system,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip;-webkit-tap-highlight-color:rgba(198,244,50,.18);line-height:1.45}
-body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:var(--bg);background-image:radial-gradient(420px 360px at 92% 4%,rgba(198,244,50,.55),transparent 65%),radial-gradient(460px 440px at 10% 62%,rgba(90,120,255,.45),transparent 65%),radial-gradient(360px 320px at 70% 46%,rgba(190,90,255,.30),transparent 65%),radial-gradient(420px 340px at 80% 100%,rgba(198,244,50,.40),transparent 65%)}
+body{margin:0;min-height:100vh;min-height:100dvh;font-family:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",-apple-system,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip;-webkit-tap-highlight-color:rgba(123,104,238,.15);line-height:1.45}
 button,input{font-family:inherit;touch-action:manipulation}
-input{font-size:16px;color:#0B0B0C;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.8);border-radius:12px;padding:10px 12px;min-height:46px;width:100%;box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
-input:focus{outline:2px solid var(--accent-l);outline-offset:1px}
-.wrap{max-width:720px;margin:0 auto;padding:0 max(12px,env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-header{position:sticky;top:0;z-index:10;padding:calc(10px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));background:rgba(11,11,12,.55);backdrop-filter:blur(24px) saturate(180%);-webkit-backdrop-filter:blur(24px) saturate(180%);border-bottom:1px solid rgba(255,255,255,.12)}
-.hd{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:8px;color:#fff;min-width:0}
-.brand{font-weight:800;font-size:17px;white-space:nowrap}.brand small{display:block;font-size:11px;font-weight:600;color:var(--accent);letter-spacing:1px}
-.who{flex:1;min-width:0;text-align:right;font-size:14px;color:#E4E4E7;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ib{flex:none;min-width:40px;min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.1);color:#F0F0F2;font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
-.tabs{max-width:720px;margin:8px auto 0;display:flex;gap:6px;overflow-x:auto;padding:0 0 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+input{font-size:16px;color:#22202B;background:#FFFFFF;border:1.5px solid #E4DCEF;border-radius:16px;padding:10px 14px;min-height:48px;width:100%}
+input:focus{outline:2px solid var(--pur);outline-offset:1px}
+.wrap{max-width:720px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) calc(110px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{padding:calc(18px + env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 4px max(16px,env(safe-area-inset-left))}
+.hd{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:10px;min-width:0}
+.hi{flex:1;min-width:0}.hi small{display:block;font-size:13px;color:var(--muted)}
+.hi h1{margin:0;font-family:"Gowun Dodum","IBM Plex Sans KR",sans-serif;font-weight:400;font-size:25px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.brand{font-weight:700;font-size:17px;white-space:nowrap;color:#22202B}.brand small{display:block;font-size:12px;font-weight:600;color:var(--link);letter-spacing:.5px}
+.ib{flex:none;width:46px;height:46px;border-radius:50%;border:none;background:var(--lav);color:var(--lav-t);font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.ib.on{background:#22202B;color:#FBF7F2}
+.tabs{position:fixed;z-index:20;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;height:62px;background:#FFFFFF;border-radius:999px;box-shadow:0 8px 28px rgba(34,32,43,.14);display:flex;align-items:center;justify-content:space-between;gap:2px;padding:0 7px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tabs button{flex:none;scroll-snap-align:start;white-space:nowrap;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#F0F0F2;padding:8px 14px;font-size:14px;min-height:38px;cursor:pointer}
-.tabs button.on{background:linear-gradient(180deg,rgba(220,255,110,.95),rgba(178,226,30,.9));color:#0B0B0C;font-weight:700;border-color:transparent}
-.card{position:relative;margin:12px 0 0;padding:16px;border-radius:22px;color:#0B0B0C;background:linear-gradient(135deg,rgba(255,255,255,.66),rgba(255,255,255,.4));backdrop-filter:blur(24px) saturate(200%) brightness(1.12);-webkit-backdrop-filter:blur(24px) saturate(200%) brightness(1.12);border:1px solid rgba(255,255,255,.5);box-shadow:inset 1px 1px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(255,255,255,.25),0 14px 34px rgba(0,0,0,.4);overflow-wrap:anywhere}
-.card h2{margin:0 0 10px;font-size:17px}.card h3{margin:14px 0 6px;font-size:15px}
+.tabs button{flex:1 0 auto;white-space:nowrap;border-radius:999px;border:none;background:none;color:var(--muted);padding:11px 10px;font-size:14px;min-height:46px;cursor:pointer}
+.tabs button.on{background:#22202B;color:#FBF7F2;font-weight:700;flex-grow:0;padding:11px 16px}
+.card{position:relative;margin:12px 0 0;padding:18px 20px;border-radius:28px;color:#22202B;background:#FFFFFF;box-shadow:0 1px 0 var(--line);overflow-wrap:anywhere}
+.card h2{margin:0 0 12px;font-size:16px}.card h3{margin:16px 0 6px;font-size:14.5px}
+.card.dark{background:#22202B;color:#FBF7F2}.card.dark .muted{color:#CFC8E8}
 .muted{color:var(--muted);font-size:13px}
-.b{display:block;width:100%;min-height:46px;border:none;border-radius:999px;font-size:16px;font-weight:700;color:#0B0B0C;background:linear-gradient(180deg,rgba(220,255,110,.95),rgba(178,226,30,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 -1px 0 rgba(0,0,0,.12),0 6px 16px rgba(150,200,20,.3);cursor:pointer;padding:10px 16px}
-.b.g{background:rgba(255,255,255,.5);border:1px solid rgba(255,255,255,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.b{display:block;width:100%;min-height:50px;border:none;border-radius:999px;font-size:16px;font-weight:700;color:#FBF7F2;background:#22202B;cursor:pointer;padding:12px 16px}
+.b.g{background:var(--lav);color:var(--lav-t)}
 .b:disabled{opacity:.6}
-.link{background:none;border:none;color:#3F6200;text-decoration:underline;font-size:14px;cursor:pointer;padding:6px}
+.link{background:none;border:none;color:var(--link);font-weight:600;text-decoration:none;font-size:13.5px;cursor:pointer;padding:8px 0 0}
 .form{display:flex;flex-direction:column;gap:12px}
-.form label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}
+.form label{display:flex;flex-direction:column;gap:6px;font-size:14px;font-weight:600}
 .err{color:#C92A2A;font-weight:600;font-size:14px;margin:0}.err:empty{display:none}
 .ok{color:#2B7A0B;font-weight:600;font-size:14px;margin:0}.ok:empty{display:none}
 .login{max-width:400px;margin:max(40px,12vh) auto 0}
-.login .brand{color:#0B0B0C;font-size:22px}.login .brand small{color:var(--accent-t)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px}
-.stat{background:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:10px 12px;box-shadow:inset 0 1px 0 rgba(255,255,255,.7);min-width:0}
+.login .brand{font-family:"Gowun Dodum",sans-serif;font-weight:400;font-size:26px}
+.bento{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
+.tile{border-radius:28px;padding:16px 18px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.tile.w2{grid-column:span 2;flex-direction:row;align-items:center;justify-content:space-between;padding:18px 20px}
+.tile span{font-size:13px}.tile small{font-size:12.5px}
+.tile b{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}.tile b i{font-style:normal;font-size:16px}
+.tile.w2 b{font-size:40px}
+.lav{background:var(--lav)}.lav span,.lav small,.lav b i{color:var(--lav-t)}
+.peach{background:var(--peach)}.peach span,.peach small,.peach b i{color:var(--peach-t)}
+.mint{background:var(--mint)}.mint span,.mint small,.mint b i{color:var(--mint-t)}
+.ring{flex:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
+.stat{background:var(--lav);border-radius:20px;padding:12px 14px;min-width:0}
+.stat:nth-child(2){background:var(--peach)}.stat:nth-child(3){background:var(--mint)}
 .stat span{display:block;font-size:12.5px;color:var(--muted)}.stat b{display:block;font-size:24px;line-height:1.2;font-variant-numeric:tabular-nums}.stat small{display:block;font-size:12px;color:var(--muted)}
-.badge{display:inline-block;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.55);font-size:12.5px;margin:2px 4px 2px 0;white-space:nowrap}
-.chip-w{background:#FBE9E1;color:#B02A10}.chip-s{background:#E2F4E6;color:#21772F}
-.hb{display:grid;grid-template-columns:minmax(52px,32%) 1fr auto;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid rgba(0,0,0,.06);font-size:14px}
-.hb:last-child{border-bottom:none}
-.hb-l{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.hb-t{height:10px;background:rgba(0,0,0,.08);border-radius:5px;overflow:hidden;min-width:30px}.hb-t i{display:block;height:100%;border-radius:5px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#F3EEF9;font-size:12.5px;margin:2px 4px 2px 0;white-space:nowrap}
+.chip-w{background:#FFE4D6;color:#8A4320}.chip-s{background:#D8F3E4;color:#1F6B45}
+.hb{display:grid;grid-template-columns:minmax(56px,32%) 1fr auto;align-items:center;gap:10px;padding:6px 0;font-size:13.5px}
+.hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hb-t{height:10px;background:#F3EEF9;border-radius:99px;overflow:hidden;min-width:30px}.hb-t i{display:block;height:100%;border-radius:99px}
 .hb-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.hb-v small{color:var(--muted);font-weight:400;margin-left:4px;font-size:11.5px}
 .sub{margin:-2px 0 6px}
 ul.ls{list-style:none;margin:0;padding:0}
-ul.ls li{padding:9px 0;border-bottom:1px solid rgba(0,0,0,.07);display:flex;gap:8px;align-items:flex-start}
+ul.ls li{padding:10px 0;border-bottom:1px solid #F3EEE6;display:flex;gap:10px;align-items:flex-start}
 ul.ls li:last-child{border-bottom:none}
 .ls .d{flex:none;width:46px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
 .ls .t{flex:1;min-width:0}
 .ls .r{flex:none;font-weight:700;white-space:nowrap}
-.ck{flex:none;width:22px;height:22px;border-radius:7px;border:2px solid rgba(0,0,0,.25);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:1px}
-.ck.on{background:var(--accent);border-color:var(--accent-l)}
+.ck{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid #D9D2E6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:1px}
+.ck.on{background:var(--pur);border-color:var(--pur);color:#FFFFFF}
 .late{color:var(--red);font-weight:700;font-size:12.5px}
-.calh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 8px}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:0 0 10px}
 .calh b{font-size:16px}
-.calh button{min-width:40px;min-height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.75);background:rgba(255,255,255,.5);color:#0B0B0C;font-size:16px;cursor:pointer}
-.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.calh button{width:44px;height:44px;border-radius:50%;border:none;background:var(--lav);color:var(--lav-t);font-size:15px;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal .w{font-size:12px;text-align:center;color:var(--muted);font-weight:600;padding:2px 0}
 .cal .w:first-child{color:#C92A2A}.cal .w:last-child{color:#1C6ED6}
-.cal .c{min-height:46px;border-radius:10px;background:rgba(255,255,255,.3);padding:3px 2px;text-align:center;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
+.cal .c{min-height:48px;border-radius:14px;background:#F8F4FC;padding:4px 2px;text-align:center;font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:0}
 .cal .c.e{background:none}
-.cal .c.td{outline:2px solid var(--accent-l)}
+.cal .c.td{outline:2px solid var(--pur)}
 .cal .n{font-size:11.5px;color:var(--muted)}
 .cal .m{font-size:15px;font-weight:800;line-height:1.1}
 .m.present{color:var(--green)}.m.late{color:var(--amber)}.m.absent{color:var(--red)}
-.cal .cl{font-size:10px;font-weight:700;background:rgba(90,120,255,.18);color:#2B47B8;border-radius:6px;padding:0 3px}
-.legend{font-size:12.5px;color:var(--muted);margin-top:8px;display:flex;flex-wrap:wrap;gap:4px 12px}
-.cm{white-space:pre-wrap;margin:0;font-size:15px}
+.cal .cl{font-size:10px;font-weight:700;background:var(--lav);color:var(--lav-t);border-radius:6px;padding:0 3px}
+.legend{font-size:12.5px;color:var(--muted);margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.cm{white-space:pre-wrap;margin:0;font-size:15px;line-height:1.6;font-family:"Gowun Dodum","IBM Plex Sans KR",sans-serif}
 .plan{font-size:14px}.plan p{margin:6px 0}
 .empty{text-align:center;padding:18px 6px;color:var(--muted);font-size:14px}
 .empty b{display:block;font-size:28px;margin-bottom:4px}
 details summary{cursor:pointer;font-weight:600;padding:4px 0}
-.upd{font-size:12px;color:#D4D4D8;text-align:center;margin:14px 0 0}
-.rf{display:block;margin:8px auto 0;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#F0F0F2;border-radius:999px;padding:6px 14px;font-size:13px;cursor:pointer;min-height:36px}
-@media(max-width:340px){.wrap{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}.card{padding:12px;border-radius:18px}.stat b{font-size:20px}.tabs button{padding:7px 11px;font-size:13px}.brand{font-size:15px}.ls .d{width:40px}}
-@media(min-width:600px){.card{padding:20px}}
+.upd{font-size:12px;color:var(--muted);text-align:center;margin:16px 0 0}
+.rf{display:block;margin:8px auto 0;background:#FFFFFF;border:none;box-shadow:0 1px 0 var(--line);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;min-height:40px}
+@media(max-width:360px){.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.card{padding:14px 16px;border-radius:22px}.tile{padding:14px;border-radius:22px}.tile.w2 b{font-size:34px}.tile b{font-size:26px}.ring{width:70px;height:70px}.tabs button{padding:10px 7px;font-size:13px}.tabs button.on{padding:10px 12px}.hi h1{font-size:22px}}
+@media(min-width:600px){.card{padding:22px 24px}}
 </style>
 </head>
 <body>
-<header id="hdr" hidden><div class="hd"><div class="brand"><small>연빈쌤</small>콩습관리</div><div class="who" id="who"></div><button class="ib" aria-label="내 정보" onclick="go('me')">⚙</button></div>
-<nav class="tabs" id="tabs" role="tablist"></nav></header>
+<header id="hdr" hidden><div class="hd"><div class="hi"><small id="hdate"></small><h1 id="who"></h1></div><button class="ib" id="meb" aria-label="내 정보" onclick="go('me')"></button></div>
+<nav class="tabs" id="tabs" role="tablist" aria-label="메뉴"></nav></header>
 <div class="wrap" id="app"></div>
 <script>
 const SB_URL='https://zpmoyfwrppguugozwklk.supabase.co',SB_KEY='sb_publishable_DPaQkDE18cTw_3yqHyeNYQ_7QV1r4jz',SKEY='kong-sb-student',DOMAIN='@kong.student';
@@ -103,7 +117,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const today=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const DAYS=['일','월','화','수','목','금','토'];
 const LV=['하','중','상'],HS_TYPES=['어법','어휘','주제','요지','주장','제목','요약','순서','삽입','함축의미','내용일치','내용불일치'];
-const TABS={sum:'요약',att:'출결',hw:'숙제',sc:'성적·진도',an:'문제 분석',cm:'선생님 코멘트'};
+const TABS={sum:'요약',att:'출결',hw:'숙제',sc:'성적',an:'분석',cm:'코멘트'};
 const ST={sess:null,prof:null,data:null,upd:null,tab:'sum',calM:today().slice(0,7),loadedAt:0,msg:''};
 
 // ── 인증 ──
@@ -155,7 +169,10 @@ async function load(first){if(first)msgView('불러오는 중…');
     if(first||!ST.data)msgView('기록을 불러오지 못했어요',esc(e.message),'<button class="b" onclick="load(true)" style="margin-bottom:8px">다시 시도</button><button class="b g" onclick="logout()">로그아웃</button>')}}
 function go(k){ST.tab=k;ST.msg='';render();window.scrollTo(0,0)}
 function render(){const d=ST.data,pr=ST.prof;$('hdr').hidden=false;
-  $('who').textContent=(d&&d.name||pr.name||pr.login||'')+(d&&d.grade?' · '+d.grade:'');
+  const nm=d&&d.name||pr.name||pr.login||'',now=new Date();
+  $('hdate').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일${d&&d.grade?' · '+d.grade:''}`;
+  $('who').textContent=ST.tab==='me'?'내 정보':`안녕, ${nm.length>2?nm.slice(-2):nm}`;
+  $('meb').textContent=nm.slice(-1)||'나';$('meb').className='ib'+(ST.tab==='me'?' on':'');
   $('tabs').innerHTML=Object.entries(TABS).map(([k,l])=>`<button role="tab" class="${ST.tab===k?'on':''}" aria-selected="${ST.tab===k}" onclick="go('${k}')">${l}</button>`).join('');
   const on=$('tabs').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'nearest',block:'nearest'});
   let body;if(ST.tab==='me')body=meView();else if(!d)body=`<div class="card"><div class="empty"><b>📭</b>아직 선생님이 기록을 올리지 않았어요.<br>조금 뒤에 다시 들어와 주세요.</div></div>`;
@@ -164,7 +181,7 @@ function render(){const d=ST.data,pr=ST.prof;$('hdr').hidden=false;
 const fmtDT=s=>{const x=new Date(s);if(isNaN(x))return '';return `${x.getMonth()+1}월 ${x.getDate()}일 ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
 const md=s=>{const[,m,dd]=String(s).split('-');return m?`${+m}/${+dd}`:''};
 const pct=(c,t)=>t?Math.round(c/t*100):null;
-const col=r=>r<50?'var(--red)':r<80?'var(--amber)':'var(--green)';
+const col=r=>r<50?'#F2A07B':r<80?'#F5C26B':'#7FCFA3';
 const bar=(l,c,t)=>{const r=pct(c,t);return `<div class="hb"><span class="hb-l" title="${esc(l)}">${esc(l)}</span><div class="hb-t"><i style="width:${Math.max(r,2)}%;background:${col(r)}"></i></div><span class="hb-v">${r}%<small>${c}/${t}</small></span></div>`};
 const empty=(t,ic)=>`<div class="empty"><b>${ic||'🌱'}</b>${t}</div>`;
 const due=t=>t.due||t.date;
@@ -175,15 +192,19 @@ const pend=d=>(d.tasks||[]).filter(t=>!t.done&&due(t)<=today());
 function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${Math.round((p+l)/n*100)}%</b><small>수업 ${n}회 중 ${p+l}회 출석</small>`:'<b>-</b><small>기록 없음</small>'}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
-  return `<div class="card"><h2>${+m.slice(5)}월 한눈에 보기</h2><div class="stats">
-    <div class="stat"><span>출석률</span>${attStat(s)}</div>
-    <div class="stat"><span>숙제 완료율</span><b>${s.hn?pct(s.hd,s.hn)+'%':'-'}</b><small>${s.hn?`${s.hd}/${s.hn}개`:'숙제 없음'}</small></div>
-    <div class="stat"><span>밀린 숙제</span><b>${p.length}개</b><small>${p.length?'확인해 주세요':'잘하고 있어요'}</small></div></div></div>
+  const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
+  const ls=sc[0],ty=typeStats(d.analyses||[]).filter(t=>t.type!=='기타').map(t=>({...t,r:pct(t.correct,t.total)}));
+  const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.slice().sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
+  return `<div class="bento">
+    <div class="tile lav w2"><div style="display:flex;flex-direction:column;gap:6px"><span>${+m.slice(5)}월 출석</span><b>${ar!=null?ar+'%':'-'}</b><small>${an2?`수업 ${an2}회 중 ${ap+al}회 출석`:'아직 기록 없음'}</small></div>
+      <svg class="ring" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="none" stroke="#FFFFFF" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#7B68EE" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} 214" transform="rotate(-90 43 43)"${dash?'':' opacity="0"'}/></svg></div>
+    <div class="tile peach"><span>숙제 완료</span><b>${s.hn?`${s.hd}<i> / ${s.hn}</i>`:'-'}</b><small>${p.length?`밀린 숙제 ${p.length}개`:'밀린 숙제 없음'}</small></div>
+    <div class="tile mint"><span>최근 점수</span><b>${ls?`${esc(ls.score)}<i>점</i>`:'-'}</b><small>${ls?esc(ls.kind?(ls.sem?ls.sem+'학기 ':'')+ls.kind.slice(0,2):ls.name||ls.subject||''):'아직 없음'}</small></div></div>
   ${p.length?`<div class="card"><h2>지금 할 숙제</h2><ul class="ls">${p.slice(0,5).map(hwLi).join('')}</ul>${p.length>5?`<button class="link" onclick="go('hw')">숙제 전체 보기 →</button>`:''}</div>`:''}
-  <div class="card"><h2>최근 점수</h2>${sc.length?`<ul class="ls">${sc.map(scLi).join('')}</ul>`:empty('아직 점수 기록이 없어요','📝')}</div>
-  ${an?`<div class="card"><h2>최근 문제 풀이</h2><ul class="ls"><li><span class="d">${md(an.date)}</span><span class="t">${esc(an.title||an.subject||'문제 풀이')}${(an.weak||[]).length?`<br>${an.weak.slice(0,4).map(w=>`<span class="badge chip-w">${esc(w)}</span>`).join('')}`:''}</span><span class="r">${an.total?pct(an.correct,an.total)+'%':''}</span></li></ul><button class="link" onclick="go('an')">문제 분석 자세히 →</button></div>`:''}
+  ${N?`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px"><h2 style="margin:0">문제 분석</h2><span class="muted">${N}문항 · 정답률 ${pct(C,N)}%</span></div>
+    ${wk.map(t=>bar(t.type,t.correct,t.total)).join('')}<button class="link" onclick="go('an')">자세히 보기 →</button></div>`:''}
   ${d.plan&&d.plan.plan&&d.plan.plan.length?`<div class="card"><h2>다음 2주 학습계획</h2>${planHtml(d.plan)}</div>`:''}
-  ${lc?`<div class="card"><h2>선생님 코멘트 <span class="muted" style="font-weight:400">${+lc.slice(5)}월</span></h2><p class="cm">${esc(d.comments[lc])}</p></div>`:''}`}
+  ${lc?`<div class="card dark"><h2 style="font-size:13px;font-weight:400;color:#CFC8E8;margin-bottom:6px">선생님 한마디 · ${+lc.slice(5)}월</h2><p class="cm">${esc(d.comments[lc])}</p></div>`:''}`}
 function planHtml(p){return `<div class="plan">${p.diag?`<p>${esc(p.diag)}</p>`:''}${(p.weak||[]).length?`<p><b>집중할 유형</b> ${p.weak.map(t=>`<span class="badge chip-w">${esc(t.type)} ${t.r}%</span>`).join('')}</p>`:''}
   <ul class="ls">${(p.plan||[]).map(x=>`<li><span class="t"><b>${esc(x.type)}</b> · 주 ${x.freq}회 · ${x.n}문제 <span class="muted">(난이도 ${esc(x.step)})</span><br><span class="muted">${esc(x.tip||'')}</span></span></li>`).join('')}</ul></div>`}
 
