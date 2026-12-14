@@ -486,8 +486,35 @@ button.b.g:hover,label.b.g:hover{background:#DDD3F8}
 #sbGate input{border:1.5px solid var(--field)}
 #sbGate button.b,#sbGate a.b{color:#FBF7F2}
 #sbGate .sbg-link,#sbGate .sbg-note a{color:#5B4BB7}
-@media(max-width:760px){aside{background:rgba(251,247,242,.92);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-right:none;border-bottom:1px solid var(--line);box-shadow:none}}
+@media(max-width:760px){aside{background:#FBF7F2;backdrop-filter:none;-webkit-backdrop-filter:none;border-right:none;border-bottom:1px solid var(--line);box-shadow:none}}
 @media(hover:none){nav button:hover{background:none;color:#5F5A6B}nav button.on:hover{background:#22202B;color:#FBF7F2}.subnav button:hover{background:#FFFFFF;color:#5F5A6B}.subnav button.on:hover{background:#22202B;color:#FBF7F2}}
+/* ── 휴대폰 최적화 (v142): 아래 메뉴 바, 잘림 없는 입력표·시간표 ── */
+.nl-s,.tt-m{display:none}
+@media(max-width:760px){
+  aside{padding-bottom:8px}
+  nav{position:fixed;z-index:60;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));bottom:calc(8px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;padding:6px;overflow:visible;background:#FFFFFF;border-radius:24px;box-shadow:0 8px 28px rgba(34,32,43,.16),0 1px 0 var(--line)}
+  nav button{flex-direction:column;justify-content:center;gap:3px;min-height:54px;padding:6px 0;font-size:11px;line-height:1.1;border-radius:18px;white-space:nowrap;text-align:center;min-width:0}
+  nav button svg{width:20px;height:20px}
+  nav button.on{background:#22202B;color:#FBF7F2}
+  .nl-f{display:none}.nl-s{display:block;overflow:hidden;text-overflow:clip;max-width:100%}
+  main{padding-bottom:calc(96px + env(safe-area-inset-bottom))!important}
+  .subnav{flex-wrap:wrap;overflow-x:visible}
+  .subnav button{flex:1 1 auto}
+}
+@media(max-width:600px){
+  .tt{display:none}.tt-m{display:flex;flex-direction:column;gap:10px}
+  .tt-md{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start}.tt-md>b{padding-top:6px}
+  .pr-tb,.pr-tb tbody{display:block;width:100%}
+  .pr-tb tr:has(>th){display:none}
+  .pr-tb tr{display:flex;flex-wrap:wrap;gap:8px 10px;align-items:flex-end;padding:12px 0;border-bottom:1px solid #F3EEE6}
+  .pr-tb td{display:block;border:none;padding:0;min-width:0}
+  .pr-tb td:first-child,.pr-tb td[colspan]{flex:1 0 100%;font-weight:700}
+  .pr-tb td[data-l]{flex:1 1 110px}
+  .pr-tb td[data-l]::before{content:attr(data-l);display:block;font-size:11.5px;color:var(--muted);margin-bottom:3px;font-weight:600}
+  .pr-tb td input:not([type=checkbox]):not([type=radio]),.pr-tb td select,.pr-tb td textarea{width:100%!important;max-width:100%;min-width:0!important}
+}
+@media(max-width:340px){nav{left:4px;right:4px;padding:4px;border-radius:20px}nav button{font-size:10.5px;min-height:50px}nav button svg{width:18px;height:18px}main table th,main table td{padding:6px 3px;font-size:12px}main select{max-width:100%!important}.att-sum table,table.wk-tb{table-layout:fixed;width:100%}.att-sum th,.att-sum td,.wk-tb th,.wk-tb td{word-break:keep-all;overflow-wrap:anywhere;white-space:normal}.att-sum th:first-child{width:56px}.att-sum th:nth-child(2),.att-sum th:nth-child(3),.att-sum th:nth-child(4){width:30px}.att-sum th:nth-child(6){width:40px}.wk-tb th:first-child{width:48px}.wk-tb th:nth-child(3),.wk-tb th:nth-child(4){width:58px}.wk-tb td *{white-space:nowrap}.wk-tb select{width:100%;min-width:0;padding:4px 2px;font-size:12px}}
+@media print{.tt-m{display:none!important}.tt{display:table!important}}
 @media print{body::before{display:none}#sbGate{display:none}}
 @media print{body{background:#fff!important;background-image:none!important}.card{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ddd!important;border-radius:10px}.card::before{display:none}}
 @media print{aside,nav,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}main{padding:0;margin:0}}
@@ -885,12 +912,16 @@ function goTab(k){S.tab=k;if(k==='message')S.msgText=null;render()}
 const NAVG=[{k:'dashboard',l:'대시보드',t:['dashboard']},{k:'students',l:'학생',t:['students']},
   {k:'attendance',l:'출석·숙제',t:['attendance','tasks','words']},{k:'analysis',l:'성적·분석',t:['analysis','scores','exams','passages']},
   {k:'schedule',l:'시간표/일정',t:['schedule']},{k:'prints',l:'인쇄 기록',t:['prints']},{k:'report',l:'리포트·문자',t:['report','message']}];
+const NAVS={dashboard:'홈',students:'학생',attendance:'출결',analysis:'성적',schedule:'일정',prints:'인쇄',report:'리포트'};/* 휴대폰 아래 메뉴용 짧은 이름 */
+// 휴대폰: 입력 표(.pr-tb)를 학생별 카드로 쌓을 때 칸 이름을 붙임
+function prLabels(){document.querySelectorAll('table.pr-tb').forEach(tb=>{const h=[...tb.rows].find(r=>r.querySelector('th'));if(!h)return;const ls=[...h.cells].map(c=>(c.childNodes[0]&&c.childNodes[0].textContent||'').trim());
+  [...tb.rows].forEach(r=>{if(r===h||r.cells.length!==ls.length)return;[...r.cells].forEach((c,i)=>{if(i&&ls[i])c.dataset.l=ls[i]})})})}
 const SUBL={attendance:'출석표',tasks:'숙제/할 일',words:'단어/클리닉',analysis:'문제 분석',scores:'성적/진도',exams:'학교 기출',passages:'지문 등록',report:'월간 리포트',message:'학부모 문자'};
 const navGroup=t=>NAVG.find(g=>g.t.includes(t==='student'?'students':t))||NAVG[0];
 function goGroup(k){const g=NAVG.find(x=>x.k===k);goTab((S.lastSub||{})[k]&&g.t.includes(S.lastSub[k])?S.lastSub[k]:g.t[0])}
 function render(){
   const grp=navGroup(S.tab);if(grp.t.length>1)(S.lastSub=S.lastSub||{})[grp.k]=S.tab;
-  $('nav').innerHTML=NAVG.map(g=>`<button class="${grp===g?'on':''}" ${grp===g?'aria-current="page"':''} onclick="goGroup('${g.k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[g.k]}</svg>${g.l}</button>`).join('');
+  $('nav').innerHTML=NAVG.map(g=>`<button class="${grp===g?'on':''}" ${grp===g?'aria-current="page"':''} onclick="goGroup('${g.k}')"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[g.k]}</svg><span class="nl-f">${g.l}</span><span class="nl-s">${NAVS[g.k]||g.l}</span></button>`).join('');
   const sub=grp.t.length>1?`<div class="subnav noprint" role="tablist">${grp.t.map(k=>`<button role="tab" class="${S.tab===k?'on':''}" aria-selected="${S.tab===k}" onclick="goTab('${k}')">${SUBL[k]}</button>`).join('')}</div>`:'';
   const onBtn=$('nav').querySelector&&$('nav').querySelector('.on');if(onBtn&&window.innerWidth<=760&&onBtn.scrollIntoView)onBtn.scrollIntoView({inline:'center',block:'nearest'});
   if(MODE==='connecting'){$('main').innerHTML='<div class="card">☁ 온라인 저장소에서 기록을 불러오는 중입니다…</div>';return}
@@ -898,7 +929,7 @@ function render(){
   // 대시보드·리포트(인쇄용) 외 탭은 벤토 그리드로 감쌈 (칸 배치는 .t-탭이름 CSS)
   if(hwSyncAll())setTimeout(save,0);
   const body=V[S.tab]();
-  $('main').innerHTML=warnBox()+sub+(S.tab==='dashboard'||S.tab==='report'?body:`<div class="tabgrid t-${S.tab}">${body}</div>`);
+  $('main').innerHTML=warnBox()+sub+(S.tab==='dashboard'||S.tab==='report'?body:`<div class="tabgrid t-${S.tab}">${body}</div>`);prLabels();
   if(S.tab==='students'&&S.stuQ)filterStu();
   if(S.tab==='scores')drawCharts();
   if(S.tab==='student')drawStudentCharts();
@@ -1212,7 +1243,8 @@ schedule(){
   <input id="ttl" placeholder="반/수업명 (예: 초4 수학)" style="flex:1"><button class="b" onclick="addClass()">추가</button></div>
   ${stuChecks('tt-s')}</div>
   <div class="card" style="overflow-x:auto"><h2>주간 시간표</h2><table class="tt"><tr><th style="width:70px">시간</th>${DAYS.map((d,i)=>`<th style="${i===6?'color:#e03131':i===5?'color:#1c7ed6':''}">${d}</th>`).join('')}</tr>
-  ${times.map(tm=>`<tr><td><b>${esc(tm)}</b></td>${DAYS.map((_,i)=>`<td>${D.timetable.filter(t=>t.day===i&&t.start===tm).map(chip).join('')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=8 class="muted">등록된 수업이 없습니다.</td></tr>'}</table></div>
+  ${times.map(tm=>`<tr><td><b>${esc(tm)}</b></td>${DAYS.map((_,i)=>`<td>${D.timetable.filter(t=>t.day===i&&t.start===tm).map(chip).join('')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=8 class="muted">등록된 수업이 없습니다.</td></tr>'}</table>
+  <div class="tt-m">${DAYS.map((d,i)=>{const l=D.timetable.filter(t=>t.day===i).sort((a,b)=>a.start.localeCompare(b.start));return l.length?`<div class="tt-md"><b style="${i===6?'color:#e03131':i===5?'color:#1c7ed6':''}">${d}</b><div>${l.map(chip).join('')}</div></div>`:''}).join('')||'<p class="muted">등록된 수업이 없습니다.</p>'}</div></div>
   <div class="card"><h2>일정 등록 (보강·시험·휴원 등)</h2>
   <div class="row"><input type="date" id="ed" value="${S.evDate}" onchange="S.evDate=this.value;if(this.value)S.calMonth=this.value.slice(0,7);render()">
   <select id="ek" onchange="S.evKind=this.value;render()">${Object.keys(EVT).map(k=>`<option ${k===(S.evKind||'보강')?'selected':''}>${k}</option>`).join('')}</select>
