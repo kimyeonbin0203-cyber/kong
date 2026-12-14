@@ -143,8 +143,14 @@ const pack=j=>({access_token:j.access_token,refresh_token:j.refresh_token,expire
 const PV=new URLSearchParams(location.search).get('preview'),TKEY='kong-sb-session';
 function setSess(s){ST.sess=s;const k=PV?TKEY:SKEY;try{s?localStorage.setItem(k,JSON.stringify(s)):PV||localStorage.removeItem(k)}catch(e){}}
 let refreshing=null;
-async function refresh(){if(refreshing)return refreshing;refreshing=(async()=>{try{setSess(pack(await auth('token?grant_type=refresh_token',{refresh_token:ST.sess.refresh_token})))}
-  catch(e){if(!e.net){setSess(null);e.status=401}throw e}finally{refreshing=null}})();return refreshing}
+// 로그인 유지: 다른 창이 먼저 토큰을 바꿨으면 이어받고, 로그아웃은 토큰이 정말 무효(400·401·403)일 때만
+const stored=()=>{try{return JSON.parse(localStorage.getItem(PV?TKEY:SKEY)||'null')}catch(e){return null}};
+async function refresh(){if(refreshing)return refreshing;const rt=ST.sess.refresh_token;refreshing=(async()=>{try{
+    const s=stored();if(s&&s.refresh_token&&s.refresh_token!==rt&&s.expires_at*1000-Date.now()>90000){ST.sess=s;return}
+    setSess(pack(await auth('token?grant_type=refresh_token',{refresh_token:rt})))}
+  catch(e){if(e.net||!(e.status===400||e.status===401||e.status===403))throw e;
+    const s=stored();if(s&&s.refresh_token&&s.refresh_token!==rt){ST.sess=s;return}
+    setSess(null);e.status=401;throw e}finally{refreshing=null}})();return refreshing}
 async function token(){if(!ST.sess)throw Object.assign(new Error('로그인이 필요해요'),{status:401});if(ST.sess.expires_at*1000-Date.now()<90000)await refresh();return ST.sess.access_token}
 async function rest(path,retry){const tk=await token();
   try{return await req(SB_URL+'/rest/v1/'+path,{headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}})}
