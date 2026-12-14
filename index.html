@@ -829,6 +829,7 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
     scores:D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,subject:x.subject||'',kind:x.kind||'',...(x.sem?{sem:x.sem}:{}),name:x.name||'',score:x.score,...(x.grade?{grade:x.grade}:{})})),
     progress:D.progress.filter(p=>p.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({date:p.date,subject:p.subject||'',unit:p.unit||'',percent:+p.percent||0})),
     lessons:D.lessons.filter(l=>(l.sids||[]).includes(sid)&&inR(l.date)&&(l.text||l.hw)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-40).map(l=>({date:l.date,title:l.title||'',text:l.text||'',...(l.hw?{hw:l.hw}:{})})),
+    tt:D.timetable.filter(c=>(c.sids&&c.sids.length?c.sids.includes(sid):true)).map(c=>({day:c.day,start:c.start||'',end:c.end||''})).concat(st.clinicDay!=null&&st.clinicDay!==''?[{day:+st.clinicDay,clinic:1}]:[]),
     words:D.words.filter(x=>x.sid===sid&&inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,lesson:x.lesson||'',score:x.score||''})),
     clinics:D.clinics.filter(x=>x.sid===sid&&inR(x.date)&&clCame(x)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,did:x.did||''})),
     analyses:an.map(a=>{const qs=prnQs(a);return{date:String(a.date||''),title:String(a.note||a.subject||''),subject:a.subject||'',total:+a.total||0,correct:+a.correct||0,
