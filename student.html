@@ -108,6 +108,9 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .td-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.td-h h2{margin:0;color:#fff}
 .td-c{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);color:#D9D3F5}.td-c.on{background:#7FCFA3;color:#13452C}
 .td-w{display:flex;gap:12px;align-items:center;background:#E9E2FB;color:#22202B;border-radius:20px;padding:14px 16px}
+.fold{appearance:none;-webkit-appearance:none;border:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#FFFFFF;color:#22202B;border-radius:28px;padding:18px 20px;margin:0 0 14px;font:inherit;cursor:pointer;touch-action:manipulation;box-shadow:0 1px 2px rgba(34,32,43,.04)}
+.fold b{display:block;font-size:17px}.fold small{display:block;font-size:13px;color:#6B6577;margin-top:3px}.fold .fa{flex:none;font-size:13px;font-weight:700;color:#5B4BB7;background:#E9E2FB;border-radius:999px;padding:7px 12px}
+.fold.on{background:#E9E2FB}.fold.on .fa{background:#FFFFFF}.fold:focus-visible{outline:3px solid #7B68EE;outline-offset:2px}
 .pushc{padding:14px 18px}.pushc p{margin:6px 0 0;font-size:13.5px;color:#5A5566;line-height:1.5}.pushc .pr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pushc .pr small{display:block;font-size:12.5px;color:#6B6577;font-weight:500;margin-top:2px}.pushc.on{background:#F8F4FC}.pushc .pm{color:#5B4BB7;font-weight:600}.pbs{display:flex;gap:6px}
 .pushc button.pb{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#22202B;color:#FFFFFF;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:42px;cursor:pointer;touch-action:manipulation}
@@ -378,7 +381,7 @@ function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scor
     <div class="tile peach"><span>숙제 완료</span><b>${s.hn?`${s.hd}<i> / ${s.hn}</i>`:'-'}</b><small>${p.length?`밀린 숙제 ${p.length}개`:'밀린 숙제 없음'}</small></div>
     <div class="tile mint"><span>최근 점수</span><b>${ls?`${esc(ls.score)}<i>점</i>`:'-'}</b><small>${ls?esc(ls.kind?(ls.sem?ls.sem+'학기 ':'')+ls.kind.slice(0,2):ls.name||ls.subject||''):'아직 없음'}</small></div></div>
   ${N?`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px"><h2 style="margin:0">문제 분석</h2><span class="muted">${N}문항 · 정답률 ${pct(C,N)}%</span></div>
-    ${wk.map(t=>bar(t.type,t.correct,t.total)).join('')}<button class="link" onclick="go('an')">자세히 보기 →</button></div>`:''}
+    ${wk.map(t=>bar(t.type,t.correct,t.total)).join('')}<button class="link" onclick="ST.anOpen=1;go('an')">자세히 보기 →</button></div>`:''}
   ${d.plan&&d.plan.plan&&d.plan.plan.length?`<div class="card"><h2>다음 2주 학습계획</h2>${planHtml(d.plan)}</div>`:''}
   ${lc?`<div class="card dark"><h2 style="font-size:13px;font-weight:400;color:#CFC8E8;margin-bottom:6px">선생님 한마디 · ${+lc.slice(5)}월</h2><p class="cm">${esc(d.comments[lc])}</p></div>`:''}`}
 function planHtml(p){return `<div class="plan">${p.diag?`<p>${esc(p.diag)}</p>`:''}${(p.weak||[]).length?`<p><b>집중할 유형</b> ${p.weak.map(t=>`<span class="badge chip-w">${esc(t.type)} ${t.r}%</span>`).join('')}</p>`:''}
@@ -439,7 +442,10 @@ function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(
   const wrong=qs.filter(q=>!q.ok).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);
   const chip=(t,c)=>`<span class="badge ${c}">${esc(t.type)} ${t.r}% <small>(${t.correct}/${t.total})</small></span>`;
   const recent=an.slice().reverse().slice(0,10);
-  return `<div class="card"><h2>지금까지 푼 문제</h2><p class="muted" style="margin:-4px 0 10px">${an.length}회 · ${N?`${N}문항 중 ${C}개 맞음 (${pct(C,N)}%)`:'유형 기록 없음'}</p>
+  const pc=d.plan&&d.plan.plan&&d.plan.plan.length?`<div class="card"><h2>다음 2주 학습계획</h2>${planHtml(d.plan)}</div>`:'',op=!!ST.anOpen;
+  const head=`<button type="button" class="fold${op?' on':''}" aria-expanded="${op}" onclick="ST.anOpen=!ST.anOpen;render()"><span><b>📚 2026 2학기 기말 준비</b><small>${an.length}회 · ${N?`${N}문항 · 정답률 ${pct(C,N)}%`:'유형 기록 없음'}</small></span><span class="fa">${op?'접기 ▲':'펼치기 ▼'}</span></button>`;
+  if(!op)return head+pc;
+  return head+`<div class="card"><h2>지금까지 푼 문제</h2><p class="muted" style="margin:-4px 0 10px">${an.length}회 · ${N?`${N}문항 중 ${C}개 맞음 (${pct(C,N)}%)`:'유형 기록 없음'}</p>
   ${N?`<p style="margin:0 0 6px"><b style="color:#B02A10">약한 유형</b><br>${weak.length?weak.map(t=>chip(t,'chip-w')).join(''):'<span class="muted">없음 (모두 80% 이상) 👍</span>'}</p>
   <p style="margin:0 0 6px"><b style="color:#21772F">잘하는 유형</b><br>${strong.length?strong.map(t=>chip(t,'chip-s')).join(''):'<span class="muted">조금 더 풀면 나와요</span>'}</p>
   <h3>유형별 정답률 <span class="muted" style="font-weight:400">약한 유형부터</span></h3>${all.map(t=>bar(t.type,t.correct,t.total)).join('')}`:''}
@@ -448,8 +454,7 @@ function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(
   ${byLv.length?`<h3>난이도별</h3>${byLv.map(o=>bar(o.k,o.c,o.t)).join('')}`:''}
   <p class="legend"><span><b style="color:var(--red)">■</b> 50% 미만</span><span><b style="color:var(--amber)">■</b> 50~79%</span><span><b style="color:var(--green)">■</b> 80% 이상</span></p></div>
   ${wrong.length?`<div class="card"><h2>최근 틀린 문항 <span class="muted" style="font-weight:400">${wrong.length}개</span></h2><ul class="ls">${wrong.map(q=>`<li><span class="d">${md(q.date)}</span><span class="t"><b>${esc(q.no)}번</b> ${esc(q.type)}${q.level?` <span class="muted">· ${esc(q.level)}</span>`:''}<br><span class="muted">${esc(q.src||q.doc||'')}${q.topic?' · '+esc(q.topic):''}</span></span></li>`).join('')}</ul></div>`:''}
-  ${d.plan&&d.plan.plan&&d.plan.plan.length?`<div class="card"><h2>다음 2주 학습계획</h2>${planHtml(d.plan)}</div>`:''}
-  <div class="card"><h2>최근 기록</h2><ul class="ls">${recent.map(a=>`<li><span class="d">${md(a.date)}</span><span class="t">${esc(a.title||a.subject||'문제 풀이')}${(a.weak||[]).length?`<br>${a.weak.slice(0,4).map(w=>`<span class="badge chip-w">${esc(w)}</span>`).join('')}`:''}</span><span class="r">${a.total?`${pct(a.correct,a.total)}%`:''}</span></li>`).join('')}</ul></div>`}
+  <div class="card"><h2>최근 기록</h2><ul class="ls">${recent.map(a=>`<li><span class="d">${md(a.date)}</span><span class="t">${esc(a.title||a.subject||'문제 풀이')}${(a.weak||[]).length?`<br>${a.weak.slice(0,4).map(w=>`<span class="badge chip-w">${esc(w)}</span>`).join('')}`:''}</span><span class="r">${a.total?`${pct(a.correct,a.total)}%`:''}</span></li>`).join('')}</ul></div>`+pc}
 
 // 코멘트
 function cmView(d){const ks=Object.keys(d.comments||{}).sort().reverse();
