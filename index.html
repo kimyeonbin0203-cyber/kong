@@ -917,6 +917,8 @@ async function sbPublishSV(){if(MODE!=='online'||!SBS.svLoaded)return;if(SBS.svB
       if(SBS.svh[s.id]!==h){hs[s.id]=h;rows.push(`{"sid":${JSON.stringify(s.id)},"updated_at":"${ts}","data":${str.slice(0,-1)},"_h":"${h}","updated":"${ts}"}}`)}});
     for(const ch of sbChunks(rows)){await sbRest('POST','student_view?on_conflict=sid','['+ch.join(',')+']',{Prefer:'resolution=merge-duplicates,return=minimal'})}
     Object.assign(SBS.svh,hs);
+    // 새 숙제가 있으면 학생 폰에 '숙제 등록했어~' 알림 (함수가 처음 보는 숙제만 보냄)
+    if(rows.length)fetch(SB_URL+'/functions/v1/class-remind?hw=1',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
     const gone=Object.keys(SBS.svh).filter(id=>!D.students.some(s=>s.id===id));
     for(let i=0;i<gone.length;i+=40){const ids=gone.slice(i,i+40);await sbRest('DELETE','student_view?sid='+sbIn(ids),undefined,{Prefer:'return=minimal'});ids.forEach(id=>delete SBS.svh[id])}}
   catch(e){console.warn('student_view',e)}finally{SBS.svBusy=false}}
