@@ -509,17 +509,16 @@ function hoLi(h){const n=h.nos.length,w=(h.w||[]).length,open=ST.gr&&ST.gr.id===
   <div class="ho-b">${h.f?`<button class="x" onclick="hoOpen('${id}')">📄 문제지 열기</button>`:''}${!PV?`<button class="x ${h.g?'':'p'}" onclick="grOpen('${id}')">${h.g?'✏️ 채점 고치기':'✏️ 채점하기'}</button>`:''}</div>
   ${open?grPanel(h):''}</li>`}
 function grPanel(h){const sel=ST.gr.w,n=h.nos.length;
-  const pick=n?`<b style="font-size:14px">틀린 번호를 눌러요</b> <span class="muted" style="font-size:12.5px">· 다시 누르면 취소</span>
-  <div class="gr-n">${h.nos.map(no=>`<button class="${sel.includes(no)?'on':''}" aria-pressed="${sel.includes(no)}" onclick="grTog('${esc(no)}')">${esc(no)}</button>`).join('')}</div>`
-  :`<label style="display:block;font-size:14px;font-weight:700;color:#243233">틀린 번호를 적어요
-  <input id="grIn" inputmode="numeric" value="${esc(sel.join(' '))}" placeholder="예: 3 7 12-14 · 다 맞으면 비워 두기" oninput="ST.gr.w=grParse(this.value);grLbl()" style="display:block;width:100%;box-sizing:border-box;margin:8px 0;padding:10px 12px;border-radius:10px;border:1px solid #E7DED3;background:#fff;color:#243233;font-size:15px"></label>`;
-  return `<div class="gr">${pick}
+  // 문항표가 없으면 1~30번(더 누르면 10개씩) 버튼으로 고름. 휴대폰 숫자 자판엔 띄어쓰기가 없어 직접 입력 대신
+  const mx=n?0:Math.max(ST.gr.max||30,...sel.map(x=>+x||0)),nos=n?h.nos:Array.from({length:mx},(_,i)=>String(i+1));
+  return `<div class="gr"><b style="font-size:14px">틀린 번호를 눌러요</b> <span class="muted" style="font-size:12.5px">· 다시 누르면 취소${n?'':' · 다 맞으면 그냥 저장'}</span>
+  <div class="gr-n">${nos.map(no=>`<button class="${sel.includes(no)?'on':''}" aria-pressed="${sel.includes(no)}" onclick="grTog('${esc(no)}')">${esc(no)}</button>`).join('')}</div>
+  ${n?'':`<button class="b g" style="margin:0 0 8px;width:auto;padding:6px 14px;font-size:13px" onclick="ST.gr.max=${mx}+10;render()">번호 더 보기 (${mx+1}~${mx+10}) ▼</button>`}
   <div class="ho-b"><button class="x p" id="grSv" onclick="grSave()" ${ST.gr.busy?'disabled':''}>${grTxt()}</button><button class="x" onclick="ST.gr=null;render()">취소</button></div></div>`}
 const grTxt=()=>ST.gr.busy?'저장 중…':ST.gr.w.length?`틀린 ${ST.gr.w.length}개 저장`:'다 맞았어요 저장';
 function grLbl(){const b=document.getElementById('grSv');if(b)b.textContent=grTxt()}
-function grParse(v){const o=[];String(v||'').replace(/(\d+)\s*[-~]\s*(\d+)|(\d+)/g,(_,a,b,c)=>{if(c)o.push(c);else for(let i=+a;i<=+b&&i-a<100;i++)o.push(String(i));return _});return [...new Set(o)]}
 function grOpen(id){const h=(eff().gr||[]).find(x=>x.id===id);if(!h)return;ST.gr=ST.gr&&ST.gr.id===id?null:{id,w:[...(h.w||[])]};render()}
-function grTog(no){const g=ST.gr;if(!g)return;g.w=g.w.includes(no)?g.w.filter(x=>x!==no):[...g.w,no];render()}
+function grTog(no){const g=ST.gr;if(!g)return;g.w=(g.w.includes(no)?g.w.filter(x=>x!==no):[...g.w,no]).sort((a,b)=>(parseInt(a)||999)-(parseInt(b)||999)||String(a).localeCompare(String(b)));render()}
 async function grSave(){const g=ST.gr;if(!g||g.busy||PV)return;g.busy=1;render();
   try{const tk=await token();await req(SB_URL+'/rest/v1/student_marks?on_conflict=sid,hid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
       body:JSON.stringify({sid:ST.prof.sid,hid:g.id,wrong:g.w,at:new Date().toISOString()})});
