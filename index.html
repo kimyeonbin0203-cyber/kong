@@ -1194,7 +1194,7 @@ scores(){
   const sc=D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date));
   const pr=latestProgress(sid);
   return bulkExamCard()+trendCard()+`<div class="card"><div class="row"><b>학생:</b><select onchange="S.scoreSid=this.value;render()">${stuOpts(sid)}</select></div></div>
-  <div class="card"><h2>성적 입력</h2><div class="row">
+  <div class="card"><div class="row" style="justify-content:space-between;margin:0 0 10px"><h2 style="margin:0">성적 입력</h2><button class="b g" style="color:#0B0B0C" onclick="S.qxS='${sid}';goTab('dashboard');setTimeout(()=>{const e=document.getElementById('qxS');if(e)e.scrollIntoView({block:'center'})},200)">📷 시험지 사진으로 넣기</button></div><div class="row">
   <input type="date" id="cd" value="${today()}"><select id="ck">${EXK.map(k=>`<option>${k}</option>`).join('')}</select><select id="csem"><option value="1">1학기</option><option value="2" ${+today().slice(5,7)>=8?'selected':''}>2학기</option></select>
   <input id="cs" placeholder="과목" list="subjS" style="width:100px" value="${esc(subjDefault(sid))}"><datalist id="subjS">${subjList(sid).map(s=>`<option value="${esc(s)}">`).join('')}</datalist><input id="cn" placeholder="시험명 (예: 단원평가)"><input id="cv" type="number" placeholder="점수" style="width:80px">
   <button class="b" onclick="addScore()">추가</button></div>
