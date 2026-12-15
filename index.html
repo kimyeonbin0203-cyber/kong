@@ -2228,14 +2228,15 @@ async function sxPhoto(eid,sid,inp){const fs=[...inp.files];inp.value='';if(!fs.
   const imgs=[];st('사진 준비 중…');for(const f of fs.slice(0,AN_MAX)){const j=await toJpeg(f);if(j)imgs.push(j)}if(!imgs.length)return st('⚠ 사진을 열 수 없어요');
   const per=Math.max(1,AI.max||5),chunks=[];for(let i=0;i<imgs.length;i+=per)chunks.push(imgs.slice(i,i+per));
   const needQ=!(e.questions||[]).some(q=>q.type),T=EX_TYPES(),wrong=new Set(),items={},pts={};let score=null,unc=[];
-  try{for(let c=0;c<chunks.length;c++){st(`시험지 채점 읽는 중… ${chunks.length>1?`${c+1}/${chunks.length}묶음 · `:''}1~2분 걸려요`);
-    const r=await AI.sample.json(`첨부한 사진 ${chunks[c].length}장은 학생이 실제로 푼 ${e.school} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length})`:''}다. 채점 표시(×, /, 빗금, 빨간 표시, 정답 고쳐 쓴 것)와 학생이 고른 답·답안지를 보고 틀린 문항 번호를 찾아라.
+  try{let done=0;st(`시험지 채점 읽는 중… ${chunks.length>1?`${chunks.length}묶음 한꺼번에 · `:''}1~2분 걸려요`);
+    const rs=await Promise.all(chunks.map((_,c)=>AI.sample.json(`첨부한 사진 ${chunks[c].length}장은 학생이 실제로 푼 ${e.school} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length})`:''}다. 채점 표시(×, /, 빗금, 빨간 표시, 정답 고쳐 쓴 것)와 학생이 고른 답·답안지를 보고 틀린 문항 번호를 찾아라.
 - wrong: 틀린 문항 번호 문자열 배열. 서술형은 "서1"처럼. 감점된 서술형도 틀린 것으로.
 - score: 시험지에 적힌 총점이 보이면 숫자, 없으면 null.
 ${needQ?`- items: 보이는 모든 문항 {"no":"1","type":"...","level":"하|중|상","note":"묻는 핵심 25자 이내","pts":3.5}. type은 반드시 다음 중 하나: ${T.join(', ')}. pts는 문항 옆에 적힌 배점([3.5점], (4점) 등) 숫자, 안 보이면 null.`:'- items: []'}
 - points: 문항 옆에 적힌 배점이 보이면 {"1":3.5,"서1":5}처럼 번호별 숫자, 안 보이면 {}.
 - uncertain: 채점 표시가 애매한 번호가 있으면 한 줄로, 없으면 "".
-보이는 것만, 지어내지 마라. JSON만: {"wrong":["3","15"],"score":null,"items":[],"points":{},"uncertain":""}`,{images:chunks[c],modelTier:'complex',cache:false});
+보이는 것만, 지어내지 마라. JSON만: {"wrong":["3","15"],"score":null,"items":[],"points":{},"uncertain":""}`,{images:chunks[c],modelTier:'complex',cache:false}).then(r=>{done++;if(chunks.length>1)st(`시험지 채점 읽는 중… ${done}/${chunks.length}묶음 끝`);return r})));
+    for(let c=0;c<chunks.length;c++){const r=rs[c];
     if(r&&r.points&&typeof r.points==='object')Object.entries(r.points).forEach(([n,v])=>{const x=String(n).replace(/\s|번/g,''),p=ptsOf(v);if(x&&p)pts[x]=p});
     (r&&Array.isArray(r.wrong)?r.wrong:[]).forEach(n=>{const x=String(n).replace(/\s|번/g,'');if(x)wrong.add(x)});
     if(r&&r.score!=null&&!isNaN(+r.score)&&+r.score<=100)score=+r.score;if(r&&r.uncertain)unc.push(String(r.uncertain).slice(0,150));
@@ -2327,14 +2328,15 @@ async function examPhotos(eid,inp){const e=D.exams.find(x=>x.id===eid),fs=[...in
   if(!imgs.length)return st('⚠ 사진을 열 수 없어요');
   const per=Math.max(1,AI.max||5),chunks=[];for(let i=0;i<imgs.length;i+=per)chunks.push(imgs.slice(i,i+per));
   const T=EX_TYPES(),qs={},crit={},fe=new Set(),tips=new Set(),gp=new Set(),notes=[];let subj=0,unc=[];
-  try{for(let c=0;c<chunks.length;c++){st(`시험지 읽는 중… ${chunks.length>1?`${c+1}/${chunks.length}묶음 · `:''}1~2분 걸려요`);
-    const r=await AI.sample.json(`첨부한 사진 ${chunks[c].length}장은 ${e.school} ${e.year} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length}번째 묶음)`:''}다. 한국 영어학원 선생님이 내신 대비용으로 분석한다.
+  try{let done=0;st(`시험지 읽는 중… ${chunks.length>1?`${chunks.length}묶음 한꺼번에 · `:''}1~2분 걸려요`);
+    const rs=await Promise.all(chunks.map((_,c)=>AI.sample.json(`첨부한 사진 ${chunks[c].length}장은 ${e.school} ${e.year} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length}번째 묶음)`:''}다. 한국 영어학원 선생님이 내신 대비용으로 분석한다.
 - items: 보이는 모든 문항. no는 번호 문자열("1","서1"처럼 서술형은 "서" 붙임). type은 반드시 다음 중 하나: ${T.join(', ')}. level은 "하"/"중"/"상"(${e.grade} 학생 기준). source는 지문 출처(교과서 몇 과, 모의고사 등)를 알 수 있을 때만, 모르면 "". note는 묻는 핵심 포인트 한국어 25자 이내. pts는 문항 옆에 적힌 배점([3.5점], (4점) 등) 숫자, 안 보이면 null.
 - criteria: 각 1~5점(5=어려움). grammar(문법 문항 비중), vocabQ(어휘 문항의 어휘 수준), choiceVocab(선지 어휘 수준), transform(교과서 본문 변형 정도). 각 {"score":n,"note":"한 줄 근거"}.
 - grammar_points: 출제된 문법 포인트(예: "관계대명사 what"). features: 출제 특징 2~4개. tips: 다음 시험 대비 팁 2~4개. subjective: 서술형 문항 수.
 - uncertain: 사진이 흐려 확실하지 않은 부분이 있으면 한 줄로, 없으면 "".
 지어내지 말고 사진에 보이는 것만. JSON만:
-{"items":[{"no":"1","type":"어법","level":"중","source":"","note":"...","pts":3.5}],"criteria":{"grammar":{"score":3,"note":""},"vocabQ":{"score":3,"note":""},"choiceVocab":{"score":3,"note":""},"transform":{"score":3,"note":""}},"grammar_points":[],"features":[],"tips":[],"subjective":0,"uncertain":""}`,{images:chunks[c],modelTier:'complex',cache:false});
+{"items":[{"no":"1","type":"어법","level":"중","source":"","note":"...","pts":3.5}],"criteria":{"grammar":{"score":3,"note":""},"vocabQ":{"score":3,"note":""},"choiceVocab":{"score":3,"note":""},"transform":{"score":3,"note":""}},"grammar_points":[],"features":[],"tips":[],"subjective":0,"uncertain":""}`,{images:chunks[c],modelTier:'complex',cache:false}).then(r=>{done++;if(chunks.length>1)st(`시험지 읽는 중… ${done}/${chunks.length}묶음 끝`);return r})));
+    for(let c=0;c<chunks.length;c++){const r=rs[c];
     (r&&Array.isArray(r.items)?r.items:[]).forEach(q=>{const no=String(q&&q.no||'').trim().replace(/\s/g,'');if(!no)return;const ty=String(q.type||'').replace(/\s/g,'');
       qs[no]={no,type:T.includes(ty)?ty:'기타',level:LV.includes(q.level)?q.level:'중',source:String(q.source||'').slice(0,60),note:String(q.note||'').slice(0,80),pts:ptsOf(q.pts)}});
     const cr=r&&r.criteria||{};EXC.forEach(([k])=>{const v=+(cr[k]||{}).score;if(v>=1&&v<=5){(crit[k]=crit[k]||{s:[],n:[]}).s.push(v);if(cr[k].note)crit[k].n.push(String(cr[k].note).slice(0,120))}});
