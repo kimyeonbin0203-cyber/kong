@@ -1101,7 +1101,7 @@ dashboard(){
   const miss=D.students.length-count('present')-count('late')-count('absent');
   const stat=(label,val,sub,cls='')=>`<div class="bt bt-stat"><div class="card bstat ${cls}"><span>${label}</span><b>${val}</b>${sub?`<small>${sub}</small>`:''}</div></div>`;
   return `<div class="bento">
-  <div class="bt bt-head"><div class="card bhead"><small>${esc(D.settings.academyName||'연빈쌤')} 대시보드</small>
+  <div class="bt bt-head"><div class="card bhead"><small>오늘도 살자...</small>
     <div class="bhead-date">${mo}월 ${dd}일 <span>${DAYS[dayIdx(date)]}요일</span></div>
     <p>수업 ${classes.length}개${todayEv?` · 일정 ${todayEv}개`:''}${pending.length?` · 밀린 숙제 ${pending.length}건`:''}</p></div></div>
   ${stat('전체 학생',D.students.length+'명','등록됨')}
