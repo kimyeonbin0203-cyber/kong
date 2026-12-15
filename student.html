@@ -108,6 +108,11 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .td-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.td-h h2{margin:0;color:#fff}
 .td-c{font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.12);color:#D9D3F5}.td-c.on{background:#7FCFA3;color:#13452C}
 .td-w{display:flex;gap:12px;align-items:center;background:#E9E2FB;color:#22202B;border-radius:20px;padding:14px 16px}
+.pushc{padding:14px 18px}.pushc p{margin:6px 0 0;font-size:13.5px;color:#5A5566;line-height:1.5}.pushc .pr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pushc .pr small{display:block;font-size:12.5px;color:#6B6577;font-weight:500;margin-top:2px}.pushc.on{background:#F8F4FC}.pushc .pm{color:#5B4BB7;font-weight:600}.pbs{display:flex;gap:6px}
+.pushc button.pb{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#22202B;color:#FFFFFF;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:42px;cursor:pointer;touch-action:manipulation}
+.pushc button.pb2{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#E9E2FB;color:#4A3F8F;font:inherit;font-size:13px;font-weight:700;padding:8px 14px;min-height:38px;cursor:pointer;touch-action:manipulation}
+.pushc button:disabled{opacity:.6}.pushc button:focus-visible{outline:3px solid #7B68EE;outline-offset:2px}
 .td-w+.td-nx{margin-top:8px;background:#D8F3E4}.td-nx small{color:#1F6B45}.td-w b{overflow-wrap:anywhere}
 .td-ic{font-size:26px;line-height:1}
 .td-w small{display:block;color:#4A3F8F;font-weight:600;font-size:12.5px}.td-w b{display:block;font-size:22px;line-height:1.25}.td-w em{display:block;font-style:normal;color:#6B6878;font-size:12.5px;margin-top:2px}
@@ -253,7 +258,7 @@ async function load(first){if(first)msgView('불러오는 중…');
         (pr&&pr.role==='teacher'?'<a class="b" href="index.html" style="text-align:center;text-decoration:none;margin-bottom:8px">선생님 앱으로</a>':'')+'<button class="b g" onclick="logout()">로그아웃</button>')}
     ST.prof=pr;const q='&sid=eq.'+encodeURIComponent(pr.sid);
     const [v,rm,dn]=await Promise.all([rest('student_view?select=data,updated_at'+q),rest('clinic_room_s?select=data'+q).catch(()=>null),rest('student_done?select=tid,done,at'+q).catch(()=>null)]);
-    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.loadedAt=Date.now();markNew();render()}
+    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.loadedAt=Date.now();markNew();render();pushInit()}
   catch(e){if(e.status===401&&!ST.sess)return loginView('다시 로그인해 주세요');
     if(first||!ST.data)msgView('기록을 불러오지 못했어요',esc(e.message),'<button class="b" onclick="load(true)" style="margin-bottom:8px">다시 시도</button><button class="b g" onclick="logout()">로그아웃</button>')}}
 function go(k){ST.tab=k;ST.msg='';render();window.scrollTo(0,0)}
@@ -337,12 +342,37 @@ function todayCard(d){const ci=classInfo(d),w=(d.words||[]).filter(x=>x.lesson).
 // 요약
 // 출석률: 지금까지 수업한 날(출석·지각·결석 기록이 있는 날) 기준
 function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${Math.round((p+l)/n*100)}%</b><small>수업 ${n}회 중 ${p+l}회 출석</small>`:'<b>-</b><small>기록 없음</small>'}
+// ── 수업 30분 전 알림 (웹 푸시): 학생이 켜면 push_subs에 저장 → Supabase class-remind 함수가 5분마다 보냄 ──
+const PUSH_OK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window&&window.top===window;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const b64u=s=>{s=s.replace(/-/g,'+').replace(/_/g,'/');s+='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob(s),c=>c.charCodeAt(0))};
+const swReady=()=>Promise.race([navigator.serviceWorker.ready,new Promise((_,j)=>setTimeout(()=>j(new Error('sw')),8000))]);
+async function pushSave(s){const tk=await token();await req(SB_URL+'/rest/v1/push_subs?on_conflict=endpoint',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({endpoint:s.endpoint,sid:ST.prof.sid,sub:s.toJSON()})})}
+async function pushInit(){if(PV||ST.pushInit||!PUSH_OK())return;ST.pushInit=1;try{const r=await swReady(),s=await r.pushManager.getSubscription();
+  ST.push=s?'on':(Notification.permission==='denied'?'denied':'off');if(s)pushSave(s).catch(()=>{});render()}catch(e){}}
+async function pushOn(){ST.push='busy';ST.pushMsg='';render();try{const p=await Notification.requestPermission();if(p!=='granted'){ST.push=p==='denied'?'denied':'off';render();return}
+  const tk=await token(),key=await req(SB_URL+'/rest/v1/rpc/push_pubkey',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'});if(!key)throw new Error('key');
+  const r=await swReady();let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
+  await pushSave(s);ST.push='on';ST.pushMsg='알림을 켰어요. 수업 30분 전에 알려줄게요'}
+  catch(e){ST.push=Notification.permission==='denied'?'denied':'off';ST.pushMsg='알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요'}render()}
+async function pushOff(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(s){const ep=s.endpoint;await s.unsubscribe();const tk=await token();
+  await req(SB_URL+'/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(ep),{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}})}}catch(e){}ST.push='off';ST.pushMsg='';render()}
+async function pushTest(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(!s)return;
+  await req(SB_URL+'/functions/v1/class-remind?test=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});ST.pushMsg='테스트 알림을 보냈어요. 몇 초 안에 와요'}
+  catch(e){ST.pushMsg='테스트 알림을 보내지 못했어요'}render()}
+function pushCard(d){if(PV||!(d.tt||[]).some(c=>c.start))return'';
+  if(!PUSH_OK())return IOS&&!STANDALONE?`<div class="card pushc"><b>🔔 수업 30분 전 알림</b><p>아이폰은 Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 누르고, 홈 화면 아이콘으로 열면 알림을 켤 수 있어요.</p></div>`:'';
+  const st=ST.push||'off',msg=ST.pushMsg?`<p class="pm" role="status">${esc(ST.pushMsg)}</p>`:'';
+  if(st==='on')return `<div class="card pushc on"><div class="pr"><span>🔔 수업 30분 전 알림 켜짐</span><span class="pbs"><button type="button" class="pb2" onclick="pushTest()">테스트</button><button type="button" class="pb2" onclick="pushOff()">끄기</button></span></div>${msg}</div>`;
+  if(st==='denied')return `<div class="card pushc"><b>🔔 알림이 꺼져 있어요</b><p>휴대폰 설정에서 이 앱(또는 브라우저)의 알림을 <b>허용</b>으로 바꾸면 수업 30분 전에 알려줘요.</p></div>`;
+  return `<div class="card pushc"><div class="pr"><span><b>🔔 수업 30분 전 알림</b><small>지각하지 않게 미리 알려줄게요</small></span><button type="button" class="pb" onclick="pushOn()"${st==='busy'?' disabled':''}>${st==='busy'?'켜는 중…':'알림 켜기'}</button></div>${msg}</div>`}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
   const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
   const ls=sc[0],ty=typeStats(d.analyses||[]).map(t=>({...t,r:pct(t.correct,t.total)}));
   const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.filter(t=>t.type!=='기타').sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
-  return `${todayCard(d)}<div class="bento">
+  return `${todayCard(d)}${pushCard(d)}<div class="bento">
     <div class="tile lav w2"><div style="display:flex;flex-direction:column;gap:6px"><span>${+m.slice(5)}월 출석</span><b>${ar!=null?ar+'%':'-'}</b><small>${an2?`수업 ${an2}회 중 ${ap+al}회 출석`:'아직 기록 없음'}</small></div>
       <svg class="ring" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="none" stroke="#FFFFFF" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#7B68EE" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} 214" transform="rotate(-90 43 43)"${dash?'':' opacity="0"'}/></svg></div>
     <div class="tile peach"><span>숙제 완료</span><b>${s.hn?`${s.hd}<i> / ${s.hn}</i>`:'-'}</b><small>${p.length?`밀린 숙제 ${p.length}개`:'밀린 숙제 없음'}</small></div>

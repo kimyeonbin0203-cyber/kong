@@ -1,5 +1,5 @@
 // YeonBase 서비스워커: 화면 파일은 네트워크 우선(새 버전 바로 반영), 오프라인이면 저장해 둔 것으로 열기
-const CACHE = 'kong-v158';
+const CACHE = 'kong-v159';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './student.html', './student.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.svg'];
 
 self.addEventListener('install', e => {
@@ -19,4 +19,23 @@ self.addEventListener('fetch', e => {
       return res;
     }).catch(() => caches.match(req).then(r => r || (req.mode === 'navigate' ? caches.match(/student\.html/.test(new URL(req.url).pathname) ? './student.html' : './index.html') : undefined)))
   );
+});
+
+// 수업 30분 전 알림 (Supabase class-remind 함수가 보냄)
+self.addEventListener('push', e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'YeonBase', {
+    body: d.body || '수업 30분 전!! 지각하지마~~', icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+    tag: d.tag || 'yb', renotify: true, data: { url: d.url || './student.html' }
+  }));
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  const url = new URL((e.notification.data && e.notification.data.url) || './student.html', self.registration.scope).href;
+  e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
+    const c = l.find(w => w.url.includes('student.html'));
+    return c ? c.focus() : clients.openWindow(url);
+  }));
 });
