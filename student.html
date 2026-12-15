@@ -735,7 +735,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
   addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){hide();return}show(d);if(d>=TH&&!buzzed){buzzed=true;haptic()}else if(d<TH)buzzed=false},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(d<TH||scrollY>0)return hide();
     on=true;haptic();const b=box();b.classList.add('go','spin');b.style.opacity=1;b.style.transform=`translateY(26px) rotate(${Math.min(d,160)*2.25}deg)`;
-    try{await (window.ptrGo?window.ptrGo():0)}catch(e){}location.reload()});
+    try{await Promise.race([window.ptrGo?window.ptrGo():0,new Promise(r=>setTimeout(r,2500))])}catch(e){}
+    ptrReload();setTimeout(()=>{if(!on)return;on=false;hide()},7000)});
+  // 새로고침: reload가 안 먹히면 1.5초 뒤 같은 주소로 다시 이동, 7초 지나도 그대로면 표시 풀어서 다시 당길 수 있게
+  function ptrReload(){try{location.reload()}catch(e){}setTimeout(()=>{if(on)location.replace(location.pathname+location.search+location.hash)},1500)}
+  // 뒤로가기 캐시 등으로 페이지가 그대로 돌아오면 표시 원래대로
+  addEventListener('pageshow',()=>{on=false;y0=null;hide()});
 })();
 </script>
 </body>
