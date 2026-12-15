@@ -91,6 +91,16 @@ body.mini #mbar{transform:none;pointer-events:auto}
 .hb-t{height:10px;background:#FCEDE9;border-radius:99px;overflow:hidden;min-width:30px}.hb-t i{display:block;height:100%;border-radius:99px}
 .hb-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.hb-v small{color:var(--muted);font-weight:400;margin-left:4px;font-size:11.5px}
 .sub{margin:-2px 0 6px}
+.hbx{display:block;width:calc(100% + 16px);margin:0 -8px;padding:2px 8px;text-align:left;background:none;border:0;border-radius:12px;color:inherit;font:inherit;cursor:pointer;transition:background .15s,transform .12s}
+.hbx:active{transform:scale(.98);background:#FCE1DE}.hbx.on{background:#FFF3EF}.hbx:focus-visible{outline:3px solid #E8817E;outline-offset:1px}
+.hbx .hb-l::after{content:' ›';color:#B4534F;font-weight:700}.hbx.on .hb-l::after{content:' ⌄'}
+.tch{border:0;font:inherit;font-size:12.5px;cursor:pointer;transition:transform .12s}.tch:active{transform:scale(.94)}
+.gq{margin:2px 0 10px;padding:10px 12px;background:#FFF3EF;border-radius:12px;font-size:13px;animation:gqIn .18s ease-out}
+.gq p{margin:0 0 4px}.gq .n{display:inline-block;min-width:30px;padding:3px 7px;margin:2px 3px 2px 0;border-radius:8px;text-align:center;font-weight:700;font-size:12.5px}
+.gq .n.x{background:#FFE9C7;color:#8A4320}.gq .n.o{background:#D9EBE1;color:#1F6B45}
+@keyframes gqIn{from{transform:translateY(-4px)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.gq{animation:none}.hbx,.hbx:active{transition:none;transform:none}}
+.b:active,.ho-b .x:active,.gr-n button:active,#tabs button:active{transform:scale(.96)}
 ul.ls{list-style:none;margin:0;padding:0}
 ul.ls li{padding:10px 0;border-bottom:1px solid #F3EEE6;display:flex;gap:10px;align-items:flex-start}
 ul.ls li:last-child{border-bottom:none}
@@ -507,12 +517,16 @@ function grStats(l){const g=l.filter(h=>h.g);if(!g.length)return '';const qs=[];
   const ty=grp(qs,q=>q.type).sort((a,b)=>(a.k==='기타')-(b.k==='기타')||a.c/a.t-b.c/b.t||b.t-a.t);
   const top=ty.filter(o=>o.c<o.t&&o.k!=='기타').sort((a,b)=>(b.t-b.c)-(a.t-a.c)||a.c/a.t-b.c/b.t).slice(0,3);
   const src=grp(qs,srcKey).sort((a,b)=>a.c/a.t-b.c/b.t||b.t-a.t);const op=!!ST.grSrcAll,srcL=op?src:src.slice(0,8);
+  // 막대를 누르면 그 유형·지문 문제를 자료별로 펼쳐 보여줌(✗ 틀림 / ✓ 맞음)
+  const pick=(k,i,o,arr)=>{const id=k+i,on=ST.grSel===id,by={};arr.forEach(q=>{const g=by[q.date+'|'+q.doc]=by[q.date+'|'+q.doc]||{date:q.date,doc:q.doc,l:[]};g.l.push(q)});
+    const det=on?`<div class="gq">${Object.values(by).sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(g=>`<p><b>${md(g.date)}</b> ${esc(g.doc)}</p><div style="margin:0 0 8px">${g.l.map(q=>`<span class="n ${q.ok?'o':'x'}">${q.ok?'✓':'✗'} ${esc(q.no)}${k==='s'?` <small style="font-weight:400">${esc(q.type)}</small>`:''}</span>`).join('')}</div>`).join('')}${k==='t'?(()=>{const ss=[...new Set(arr.filter(q=>!q.ok&&q.src).map(srcKey))];return ss.length?`<p class="muted" style="font-size:12px;margin:2px 0 0">틀린 지문: ${ss.map(esc).join(', ')}</p>`:''})():''}</div>`:'';
+    return `<button type="button" class="hbx${on?' on':''}" aria-expanded="${on}" onclick="ST.grSel=ST.grSel==='${id}'?'':'${id}';render()">${bar(o.k,o.c,o.t)}</button>${det}`};
   const wr=qs.filter(q=>!q.ok).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(parseInt(a.no)||0)-(parseInt(b.no)||0));
   return `<div class="card"><h2>틀린 문제 통계</h2><p class="muted" style="margin:-4px 0 10px">채점한 ${qs.length?g.length-noIt:0}개 · ${N}문항 중 ${C}개 맞음 (${pct(C,N)}%) · 틀린 ${W}개</p>
-  ${top.length?`<p style="margin:0 0 8px"><b style="color:#B4534F">자주 틀리는 유형</b><br>${top.map(o=>`<span class="badge chip-w">${esc(o.k)} ${o.t-o.c}개 틀림 <small>(${o.c}/${o.t})</small></span>`).join('')}</p>`:`<p style="margin:0 0 8px">틀린 게 없어요 👍</p>`}
-  <h3>유형별 정답률 <span class="muted" style="font-weight:400">약한 유형부터</span></h3>${ty.map(o=>bar(o.k,o.c,o.t)).join('')}
-  ${src.length?`<h3>지문(출처)별 정답률</h3>${srcL.map(o=>{const tw=grp(qs.filter(q=>srcKey(q)===o.k),q=>q.type).filter(x=>x.c<x.t);
-    return bar(o.k,o.c,o.t)+(tw.length?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.t-x.c}개 틀림</span>`).join('')}</div>`:'')}).join('')}
+  ${top.length?`<p style="margin:0 0 8px"><b style="color:#B4534F">자주 틀리는 유형</b><br>${top.map(o=>`<button type="button" class="badge chip-w tch" onclick="ST.grSel='t${ty.indexOf(o)}';render();setTimeout(()=>{const e=document.querySelector('.hbx.on');e&&e.scrollIntoView({behavior:'smooth',block:'center'})},30)">${esc(o.k)} ${o.t-o.c}개 틀림 <small>(${o.c}/${o.t})</small> ›</button>`).join('')}</p>`:`<p style="margin:0 0 8px">틀린 게 없어요 👍</p>`}
+  <h3>유형별 정답률 <span class="muted" style="font-weight:400">눌러서 문제 보기</span></h3>${ty.map((o,i)=>pick('t',i,o,qs.filter(q=>q.type===o.k))).join('')}
+  ${src.length?`<h3>지문(출처)별 정답률</h3>${srcL.map((o,i)=>{const sq=qs.filter(q=>srcKey(q)===o.k),tw=grp(sq,q=>q.type).filter(x=>x.c<x.t);
+    return pick('s',i,o,sq)+(tw.length&&ST.grSel!=='s'+i?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.t-x.c}개 틀림</span>`).join('')}</div>`:'')}).join('')}
     ${src.length>8?`<button class="b g" style="margin-top:6px" onclick="ST.grSrcAll=!ST.grSrcAll;render()">${op?'접기 ▲':`지문 더 보기 (${src.length-8}개) ▼`}</button>`:''}`:''}
   ${wr.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;font-size:14px">틀린 문제 목록 ${wr.length}개</summary><ul class="ls">${wr.slice(0,60).map(q=>`<li><span class="d">${md(q.date)}</span><span class="t">${esc(q.no)}번 <span class="badge chip-w">${esc(q.type)}</span>${q.src?`<br><span class="muted">${esc(q.src)}</span>`:''}<br><span class="muted" style="font-size:12px">${esc(q.doc)}</span></span></li>`).join('')}</ul></details>`:''}
   ${note}</div>`}
