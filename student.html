@@ -496,11 +496,32 @@ const ckBtn=t=>t.id&&!PV?`<button type="button" class="ck${t.done?' on':''}" ari
   :`<span class="ck${t.done?' on':''}" aria-label="${t.done?'완료':'미완료'}">${t.done?'✓':''}</span>`;
 function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
 // ── 받은 문제지: 선생님이 올린 파일 열기 + 직접 채점(틀린 번호 누르기) → student_marks → 선생님 앱이 채점 기록으로 넣음 ──
+const srcKey=q=>String(q.src||'').replace(/\s*(\d+|서답\s*\d+)번$/,'').replace(/\s*\(=.*$/,'').trim();
+// 채점 통계: 학생이 채점한 것(선생님 반영 전 포함)으로 바로 계산. 문항표(it) 있는 자료만 유형·지문을 앎
+function grStats(l){const g=l.filter(h=>h.g);if(!g.length)return '';const qs=[];let noIt=0;
+  g.forEach(h=>{const w=new Set((h.w||[]).map(String));if(h.it&&h.it.length&&h.nos.length)h.nos.forEach((no,i)=>{const m=h.it[i]||{};qs.push({no,type:m.t||'기타',src:m.s||'',ok:!w.has(no),date:h.date,doc:h.doc})});else noIt++});
+  const note=noIt?`<p class="muted" style="font-size:12.5px;margin:8px 0 0">문항표가 없는 ${noIt}개는 유형·지문을 몰라서 통계에서 빠져요.</p>`:'';
+  if(!qs.length)return `<div class="card"><h2>틀린 문제 통계</h2>${empty('선생님이 문항표를 만든 문제지를 채점하면<br>유형·지문별 통계가 나와요','📊')}${note}</div>`;
+  const grp=(arr,k)=>{const m={};arr.forEach(q=>{const v=k(q);if(!v)return;const o=m[v]=m[v]||{k:v,t:0,c:0};o.t++;if(q.ok)o.c++});return Object.values(m)};
+  const N=qs.length,C=qs.filter(q=>q.ok).length,W=N-C;
+  const ty=grp(qs,q=>q.type).sort((a,b)=>(a.k==='기타')-(b.k==='기타')||a.c/a.t-b.c/b.t||b.t-a.t);
+  const top=ty.filter(o=>o.c<o.t&&o.k!=='기타').sort((a,b)=>(b.t-b.c)-(a.t-a.c)||a.c/a.t-b.c/b.t).slice(0,3);
+  const src=grp(qs,srcKey).sort((a,b)=>a.c/a.t-b.c/b.t||b.t-a.t);const op=!!ST.grSrcAll,srcL=op?src:src.slice(0,8);
+  const wr=qs.filter(q=>!q.ok).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(parseInt(a.no)||0)-(parseInt(b.no)||0));
+  return `<div class="card"><h2>틀린 문제 통계</h2><p class="muted" style="margin:-4px 0 10px">채점한 ${qs.length?g.length-noIt:0}개 · ${N}문항 중 ${C}개 맞음 (${pct(C,N)}%) · 틀린 ${W}개</p>
+  ${top.length?`<p style="margin:0 0 8px"><b style="color:#B4534F">자주 틀리는 유형</b><br>${top.map(o=>`<span class="badge chip-w">${esc(o.k)} ${o.t-o.c}개 틀림 <small>(${o.c}/${o.t})</small></span>`).join('')}</p>`:`<p style="margin:0 0 8px">틀린 게 없어요 👍</p>`}
+  <h3>유형별 정답률 <span class="muted" style="font-weight:400">약한 유형부터</span></h3>${ty.map(o=>bar(o.k,o.c,o.t)).join('')}
+  ${src.length?`<h3>지문(출처)별 정답률</h3>${srcL.map(o=>{const tw=grp(qs.filter(q=>srcKey(q)===o.k),q=>q.type).filter(x=>x.c<x.t);
+    return bar(o.k,o.c,o.t)+(tw.length?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.t-x.c}개 틀림</span>`).join('')}</div>`:'')}).join('')}
+    ${src.length>8?`<button class="b g" style="margin-top:6px" onclick="ST.grSrcAll=!ST.grSrcAll;render()">${op?'접기 ▲':`지문 더 보기 (${src.length-8}개) ▼`}</button>`:''}`:''}
+  ${wr.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;font-size:14px">틀린 문제 목록 ${wr.length}개</summary><ul class="ls">${wr.slice(0,60).map(q=>`<li><span class="d">${md(q.date)}</span><span class="t">${esc(q.no)}번 <span class="badge chip-w">${esc(q.type)}</span>${q.src?`<br><span class="muted">${esc(q.src)}</span>`:''}<br><span class="muted" style="font-size:12px">${esc(q.doc)}</span></span></li>`).join('')}</ul></details>`:''}
+  ${note}</div>`}
 function grView(d){const l=d.gr||[],todo=l.filter(h=>!h.g),done=l.filter(h=>h.g),more=ST.hoAll?done:done.slice(0,10);
   return `<div class="card"><h2>채점할 것 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>
   <p class="muted" style="margin:-4px 0 6px;font-size:13px">숙제나 문제지를 다 풀었으면 <b>채점하기</b>를 눌러 틀린 번호를 골라요. 선생님 분석에 바로 들어가요.</p>
   ${ST.hoErr?`<p style="color:#B4534F;font-size:13px;margin:0 0 6px">${esc(ST.hoErr)}</p>`:''}
   ${todo.length?`<ul class="ls">${todo.map(hoLi).join('')}</ul>`:empty('채점할 게 없어요. 잘했어요!','🎉')}</div>
+  ${grStats(l)}
   <div class="card"><h2>채점한 것 <span class="muted" style="font-weight:400">${done.length}개</span></h2>
   ${done.length?`<ul class="ls">${more.map(hoLi).join('')}</ul>${done.length>10?`<button class="b g" style="margin-top:6px" onclick="ST.hoAll=!ST.hoAll;render()">${ST.hoAll?'접기 ▲':`더 보기 (${done.length-10}개) ▼`}</button>`:''}`:empty('아직 채점한 게 없어요','✏️')}</div>`}
 function hoLi(h){const n=h.nos.length,w=(h.w||[]).length,open=ST.gr&&ST.gr.id===h.id,id=esc(h.id);
@@ -556,7 +577,6 @@ function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(
   const all=ty.slice().sort((a,b)=>(a.type==='기타')-(b.type==='기타')||a.r-b.r||b.total-a.total);
   const qs=an.flatMap(a=>(a.qs||[]).map(q=>({no:q.n,type:q.t,level:q.l,src:q.s,ok:!!q.o,topic:q.p,date:a.date,doc:a.title})));
   const grp=(arr,k)=>{const m={};arr.forEach(q=>{const v=k(q);if(!v)return;const o=m[v]=m[v]||{k:v,t:0,c:0};o.t++;if(q.ok)o.c++});return Object.values(m)};
-  const srcKey=q=>String(q.src||'').replace(/\s*(\d+|서답\s*\d+)번$/,'').replace(/\s*\(=.*$/,'').trim();
   const bySrc=grp(qs,srcKey).sort((a,b)=>a.c/a.t-b.c/b.t||b.t-a.t).slice(0,20);
   const byLv=LV.map(l=>grp(qs,q=>q.level).find(o=>o.k===l)).filter(Boolean);
   const wrong=qs.filter(q=>!q.ok).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,15);

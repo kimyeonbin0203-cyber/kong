@@ -875,6 +875,8 @@ function sbFoot(){const f=document.querySelector('.side-foot');if(!f||$('sbOut')
   b.title=(SBS.sess&&SBS.sess.user&&SBS.sess.user.email)||'';b.onclick=()=>sbLogout();f.appendChild(b)}
 
 // ── 학생 페이지용 요약 (student_view): 그 학생 기록만. 다른 학생 이름·학부모 번호·메모·선생님 메모는 넣지 않음 ──
+// 학생 채점 통계용: 문항 번호 순서대로 유형·지문 출처
+const itOf=(items,doc)=>items&&items.length?{it:items.map(q=>{const s=q.src||(doc?docSrc(doc,q.no):'');return{t:q.type||'기타',...(s?{s:String(s)}:{})}})}:{};
 function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)return null;
   const months=lastMonths(12),from=months[0]+'-01',inR=d=>String(d||'')>=from;
   const an=D.analyses.filter(a=>a.sid===sid&&inR(a.date)).sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -899,8 +901,8 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
       types:(a.types||[]).filter(t=>t.type&&t.total).map(t=>({type:t.type,total:+t.total,correct:Math.min(+t.total,+t.correct||0)})),
       ...(qs.length?{qs:qs.map(q=>({n:q.no,t:q.type||'기타',l:q.level||'',...(q.src?{s:q.src}:{}),o:q.ok?1:0,...(q.topic?{p:q.topic}:{})}))}:{})}}),
     ho:D.handouts.filter(h=>(h.sids||[]).includes(sid)&&inR(h.date)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-40).map(h=>{const a=D.analyses.find(x=>x.via==='prn:'+h.id&&x.sid===sid);
-      return{id:h.id,date:h.date,doc:String(h.doc||''),nos:(h.items||[]).map(q=>String(q.no)),...(h.file?{f:h.file.p}:{}),...(a?{g:1,w:(a.qs||[]).filter(q=>!q.ok).map(q=>String(q.no)),...(a.byStu?{me:1}:{})}:{})}}),
-    hwg:D.tasks.filter(t=>t.sid===sid&&t.id&&inR(t.date)&&!hwHo(t)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-30).map(t=>({id:t.id,date:t.date,doc:String(t.title||''),nos:(t.items||[]).map(q=>String(q.no)),...(t.wrong?{g:1,w:t.wrong.map(String)}:{})})),
+      return{id:h.id,date:h.date,doc:String(h.doc||''),nos:(h.items||[]).map(q=>String(q.no)),...itOf(h.items,h.doc),...(h.file?{f:h.file.p}:{}),...(a?{g:1,w:(a.qs||[]).filter(q=>!q.ok).map(q=>String(q.no)),...(a.byStu?{me:1}:{})}:{})}}),
+    hwg:D.tasks.filter(t=>t.sid===sid&&t.id&&inR(t.date)&&!hwHo(t)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-30).map(t=>({id:t.id,date:t.date,doc:String(t.title||''),nos:(t.items||[]).map(q=>String(q.no)),...itOf(t.items),...(t.wrong?{g:1,w:t.wrong.map(String)}:{})})),
     comments,stats,monthlyLessons:+D.settings.monthlyLessons||8,
     plan:plan?{diag:plan.diag,weak:plan.keep?[]:plan.weak.map(t=>({type:t.type,r:Math.round(t.r*100)})),plan:plan.plan.map(x=>({type:x.type,freq:x.freq,n:x.n,step:lvStep(x),tip:x.tip}))}:null};
   // 줄 하나 200KB 아래로: 넘으면 오래된 분석의 문항 목록부터 뺌
