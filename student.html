@@ -103,7 +103,6 @@ button.ck{appearance:none;-webkit-appearance:none;width:28px;height:28px;padding
 button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #7B68EE;outline-offset:2px}
 .nw{display:inline-block;background:#FF7A59;color:#FFFFFF;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:1px 6px;vertical-align:2px}
 .td-hw li .ck{margin:0}.td-hw li .t{flex:1}
-.tip{margin:8px 0 0;padding:10px 12px;background:#F8F4FC;border-radius:14px;font-size:13.5px;line-height:1.55}.tip b{color:#5B4BB7}
 .late{color:var(--red);font-weight:700;font-size:12.5px}
 .today{background:#22202B;color:#FBF7F2}
 .td-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.td-h h2{margin:0;color:#fff}
@@ -395,20 +394,6 @@ function scView(d){const sc=d.scores||[],ex=sc.filter(x=>x.kind==='중간고사'
   <div class="card"><h2>단어시험</h2>${wd.length?`<ul class="ls">${wd.map(w=>`<li><span class="d">${md(w.date)}</span><span class="t">${esc(w.lesson||'단어시험')}</span><span class="r">${esc(w.score||'')}</span></li>`).join('')}</ul>`:empty('아직 단어시험 기록이 없어요','🔤')}</div>`}
 
 // 문제 분석 (선생님 앱 '지금까지 푼 문제 분석'과 같은 계산)
-// 약한 유형 옆에 붙는 쉬운 설명: 어떤 문제인지 + 푸는 요령
-const TIP={'어법':'문장에서 문법이 틀린 곳 찾기 → 동사 모양(수·시제)부터 확인해요',
-  '어휘':'글 흐름에 안 맞는 낱말 찾기 → 앞뒤 문장과 뜻이 반대인 말을 찾아요',
-  '주제':'글이 무엇에 대한 이야기인지 → 여러 번 나오는 낱말을 모아 봐요',
-  '요지':'글쓴이가 제일 하고 싶은 말 → 첫 문장·마지막 문장을 먼저 봐요',
-  '주장':'글쓴이가 하라고 하는 것 → should, must, need to 뒤를 봐요',
-  '제목':'글 전체에 어울리는 제목 → 너무 좁거나 넓은 보기는 빼요',
-  '요약':'글을 한 문장으로 줄이고 빈칸 채우기 → 빈칸 낱말을 글 속 다른 말로 바꿔 찾아요',
-  '순서':'문단 순서 맞추기 → 대명사(this, they)와 연결어(However)가 힌트예요',
-  '삽입':'주어진 문장이 들어갈 자리 → 앞뒤 흐름이 끊기는 곳을 찾아요',
-  '함축의미':'밑줄 친 말이 진짜 뜻하는 것 → 글의 주제와 이어서 생각해요',
-  '내용일치':'글 내용과 맞는 보기 → 보기를 하나씩 글과 맞춰 봐요',
-  '내용불일치':'글 내용과 다른 보기 → 숫자·날짜·not을 꼼꼼히 봐요',
-  '빈칸':'빈칸에 들어갈 말 → 빈칸 문장이 글의 중심 내용인 경우가 많아요'};
 function typeStats(an){const m={};an.forEach(a=>(a.types||[]).forEach(t=>{if(!t.type||!t.total)return;const o=m[t.type]=m[t.type]||{type:t.type,total:0,correct:0};o.total+=t.total;o.correct+=Math.min(t.total,t.correct||0)}));
   return Object.values(m).sort((a,b)=>{const ia=HS_TYPES.indexOf(a.type),ib=HS_TYPES.indexOf(b.type);return (ia<0?99:ia)-(ib<0?99:ib)})}
 function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(t.correct,t.total)}));
@@ -426,8 +411,7 @@ function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(
   const recent=an.slice().reverse().slice(0,10);
   return `<div class="card"><h2>지금까지 푼 문제</h2><p class="muted" style="margin:-4px 0 10px">${an.length}회 · ${N?`${N}문항 중 ${C}개 맞음 (${pct(C,N)}%)`:'유형 기록 없음'}</p>
   ${N?`<p style="margin:0 0 6px"><b style="color:#B02A10">약한 유형</b><br>${weak.length?weak.map(t=>chip(t,'chip-w')).join(''):'<span class="muted">없음 (모두 80% 이상) 👍</span>'}</p>
-  ${weak.filter(t=>TIP[t.type]).length?`<div class="tip">${weak.filter(t=>TIP[t.type]).slice(0,3).map(t=>`<b>${esc(t.type)}</b> ${TIP[t.type]}`).join('<br>')}</div>`:''}
-  <p style="margin:10px 0 6px"><b style="color:#21772F">잘하는 유형</b><br>${strong.length?strong.map(t=>chip(t,'chip-s')).join(''):'<span class="muted">조금 더 풀면 나와요</span>'}</p>
+  <p style="margin:0 0 6px"><b style="color:#21772F">잘하는 유형</b><br>${strong.length?strong.map(t=>chip(t,'chip-s')).join(''):'<span class="muted">조금 더 풀면 나와요</span>'}</p>
   <h3>유형별 정답률 <span class="muted" style="font-weight:400">약한 유형부터</span></h3>${all.map(t=>bar(t.type,t.correct,t.total)).join('')}`:''}
   ${bySrc.length?`<h3>범위(지문 출처)별 정답률</h3>${bySrc.map(o=>{const tw=grp(qs.filter(q=>srcKey(q)===o.k),q=>q.type).filter(x=>x.c<x.t).sort((a,b)=>(b.t-b.c)-(a.t-a.c));
     return bar(o.k,o.c,o.t)+(tw.length?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.c}/${x.t}</span>`).join('')}</div>`:'')}).join('')}`:''}
