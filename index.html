@@ -766,8 +766,29 @@ async function sbStart(){sbGate(null);MODE='connecting';render();setSync('connec
   catch(e){if(e.status===401&&!SBS.sess)return sbGate('login','다시 로그인해 주세요');MODE='local';setSync('offline');render();
     sbGate('error',(e.net?'인터넷 연결을 확인해 주세요':'저장소를 불러오지 못했어요: '+e.message));return}
   sbLoadSV();clearInterval(SBS.pollT);SBS.pollT=setInterval(sbPoll,15000);
-  const side=()=>{sbLoadRoom();sbLoadDone()};setTimeout(side,1500);clearInterval(SBS.roomT);SBS.roomT=setInterval(side,60000)}
+  const side=()=>{sbLoadRoom();sbLoadDone();sbLoadMarks()};setTimeout(side,1500);clearInterval(SBS.roomT);SBS.roomT=setInterval(side,60000)}
 // 학생이 학생 페이지에서 누른 숙제 완료 체크 → 숙제 기록에 반영하고 그 줄은 지움 (학생 화면은 다시 게시되며 맞춰짐)
+// 학생이 학생 페이지에서 직접 채점한 것(student_marks: 틀린 번호) → 인쇄 자료 채점 기록(analyses via prn:)으로
+async function sbLoadMarks(){if(MODE!=='online'||document.hidden||SBS.markBusy||SYNC.busy||SYNC.timer)return;SBS.markBusy=true;
+  try{const rows=await sbRest('GET','student_marks?select=sid,hid,wrong&limit=500');if(!rows||!rows.length)return;let ch=0;
+    for(const r of rows){const h=D.handouts.find(x=>x.id===r.hid);
+      if(h&&(h.sids||[]).includes(r.sid)&&(h.items||[]).length&&D.students.some(s=>s.id===r.sid)){const via='prn:'+h.id,a={...prnAnalysis(h,r.sid,Array.isArray(r.wrong)?r.wrong:[]),byStu:1},ex=D.analyses.find(x=>x.via===via&&x.sid===r.sid);
+        if(ex)Object.assign(ex,a);else D.analyses.push({id:uid(),...a});ch++}
+      await sbRest('DELETE','student_marks?sid=eq.'+encodeURIComponent(r.sid)+'&hid=eq.'+encodeURIComponent(r.hid),undefined,{Prefer:'return=minimal'})}
+    if(ch){save();safeRender()}}
+  catch(e){}finally{SBS.markBusy=false}}
+// 인쇄 자료 파일(문제지) 올리기: 학생 페이지에서 열어 보고 채점. 같은 이름 자료(다른 반에 준 것)에도 같이 붙임
+async function hoUpload(id,inp){const f=inp.files&&inp.files[0],h=D.handouts.find(x=>x.id===id);inp.value='';if(!f||!h)return;
+  if(MODE!=='online')return alert('온라인(로그인)에서만 파일을 올릴 수 있어요');if(f.size>50*1048576)return alert('50MB보다 큰 파일은 못 올려요');
+  const ext=(String(f.name).match(/\.([a-z0-9]{1,5})$/i)||[,'pdf'])[1].toLowerCase(),path=h.id+'_'+Date.now().toString(36)+'.'+ext;S.hoUp=id;render();
+  try{const tk=await sbToken();const r=await sbFetch(SB_URL+'/storage/v1/object/ho/'+path,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':f.type||'application/octet-stream','x-upsert':'true'},body:f});
+    if(!r.ok)throw new Error('올리기 실패 '+r.status);const file={p:path,n:String(f.name)};let n=0;
+    D.handouts.forEach(x=>{if(x.id===id||(x.doc===h.doc&&!x.file)){x.file=file;n++}});save();S.hoUp=null;render();alert(`파일 올림 · 학생 페이지에서 볼 수 있어요${n>1?` (같은 자료 ${n}개)`:''}`)}
+  catch(e){S.hoUp=null;render();alert('파일을 올리지 못했어요: '+e.message)}}
+async function hoFileOpen(id){const h=D.handouts.find(x=>x.id===id);if(!h||!h.file)return;const w=window.open('','_blank');
+  try{const tk=await sbToken();const r=await sbFetch(SB_URL+'/storage/v1/object/sign/ho/'+h.file.p,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{"expiresIn":3600}'});
+    const j=await r.json();if(!r.ok||!j.signedURL)throw new Error(j.message||r.status);const u=SB_URL+'/storage/v1'+j.signedURL;if(w)w.location=u;else location.href=u}
+  catch(e){if(w)w.close();alert('파일을 열지 못했어요: '+e.message)}}
 async function sbLoadDone(){if(MODE!=='online'||document.hidden||SBS.doneBusy||SYNC.busy||SYNC.timer)return;SBS.doneBusy=true;
   try{const rows=await sbRest('GET','student_done?select=sid,tid,done&limit=500');if(!rows||!rows.length)return;let ch=0;
     for(const r of rows){const t=D.tasks.find(x=>x.id===r.tid&&x.sid===r.sid);
@@ -873,6 +894,8 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
       weak:(a.weak||[]).map(w=>String(w.topic||'')).filter(Boolean).slice(0,8),
       types:(a.types||[]).filter(t=>t.type&&t.total).map(t=>({type:t.type,total:+t.total,correct:Math.min(+t.total,+t.correct||0)})),
       ...(qs.length?{qs:qs.map(q=>({n:q.no,t:q.type||'기타',l:q.level||'',...(q.src?{s:q.src}:{}),o:q.ok?1:0,...(q.topic?{p:q.topic}:{})}))}:{})}}),
+    ho:D.handouts.filter(h=>(h.sids||[]).includes(sid)&&inR(h.date)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-40).map(h=>{const a=D.analyses.find(x=>x.via==='prn:'+h.id&&x.sid===sid);
+      return{id:h.id,date:h.date,doc:String(h.doc||''),nos:(h.items||[]).map(q=>String(q.no)),...(h.file?{f:h.file.p}:{}),...(a?{g:1,w:(a.qs||[]).filter(q=>!q.ok).map(q=>String(q.no)),...(a.byStu?{me:1}:{})}:{})}}),
     comments,stats,monthlyLessons:+D.settings.monthlyLessons||8,
     plan:plan?{diag:plan.diag,weak:plan.keep?[]:plan.weak.map(t=>({type:t.type,r:Math.round(t.r*100)})),plan:plan.plan.map(x=>({type:x.type,freq:x.freq,n:x.n,step:lvStep(x),tip:x.tip}))}:null};
   // 줄 하나 200KB 아래로: 넘으면 오래된 분석의 문항 목록부터 뺌
@@ -1441,7 +1464,7 @@ function anCard(a){const sc=a.total!=null&&a.correct!=null?`${a.correct} / ${a.t
   const li=arr=>`<ul>${arr.map(x=>`<li>${x}</li>`).join('')}</ul>`;
   return `<div class="card" id="an_${a.id}" ${S.anFocus===a.id?'style="box-shadow:0 0 0 3px #E8817E"':''}><div class="row" style="justify-content:space-between;margin-bottom:4px"><h2 style="margin:0">${esc(a.date)} · ${esc(a.subject||'과목 미정')} ${sc?`<span class="badge">${esc(sc)}</span>`:''}</h2>
   <button class="x" onclick="delAnalysis('${a.id}',this)">삭제</button></div>
-  ${a.note?`<p class="muted" style="margin:0">${esc(a.note)} · ${a.prn?'인쇄 자료 채점':a.manual?'직접 기록':`사진 ${a.photos||0}장`}</p>`:''}
+  ${a.note?`<p class="muted" style="margin:0">${esc(a.note)} · ${a.prn?(a.byStu?'학생이 직접 채점':'인쇄 자료 채점'):a.manual?'직접 기록':`사진 ${a.photos||0}장`}</p>`:''}
   ${!a.prn&&a.levels&&a.levels.length?`<div class="an-sec"><b>난이도별</b>${a.levels.map(t=>`<span class="badge" style="margin:2px 4px 2px 0;${t.correct<t.total?'background:#FBE9E1;color:#c33':''}">${esc(t.level)} ${t.correct}/${t.total}</span>`).join('')}</div>`:''}
   ${a.summary?`<p style="margin:8px 0 0">${esc(a.summary)}</p>`:''}
   ${a.prn&&a.types&&a.types.length?`<div class="an-sec"><b>유형별 정답률</b><table style="font-size:13px;max-width:420px"><tr><th>유형</th><th style="width:60px">문항</th><th style="width:60px">맞음</th><th style="width:70px">정답률</th></tr>${a.types.map(t=>{const r=Math.round(t.correct/t.total*100),bad=t.type!=='기타'&&t.correct/t.total<PRN_OK;return `<tr style="${bad?'color:#c33;font-weight:600':''}"><td>${esc(t.type)}</td><td>${t.total}</td><td>${t.correct}</td><td>${r}%</td></tr>`}).join('')}</table></div>
@@ -1944,6 +1967,7 @@ function handoutCard(){const P=S.prn,day=S.evDate,saved=D.handouts.filter(h=>h.d
     <ul style="margin:6px 0 0;padding-left:18px">${g.items.map(h=>`<li>${esc(h.doc)} <span class="muted">${h.printedAt?`${esc(h.printedAt.slice(5))} 인쇄`:esc(h.time||'')}${h.pages?` · ${h.pages}쪽`:''}</span>${h.use?` <span class="badge">${{lesson:'진도',hw:'숙제',both:'진도+숙제'}[h.use]||''}</span>`:''}
       ${h.sids&&h.sids.length?`${h.use==='lesson'||h.use==='both'?'':`<button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="handoutTo('${h.id}','lesson')">진도로</button>`}${h.use==='hw'||h.use==='both'?'':` <button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="handoutTo('${h.id}','hw')">숙제로</button>`}`:''}
       <button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="hoOpen('${h.id}')">문항${(h.items||[]).length?` ${h.items.length}`:''}</button>${(h.items||[]).length?` <button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="hoOpen('${h.id}','grade')">채점${(n=>n?` ${n}명`:'')(D.analyses.filter(a=>a.via==='prn:'+h.id).length)}</button>`:''}
+      ${h.file?`<button class="x" style="background:#D9EBE1;color:#243233" title="${esc(h.file.n)}" onclick="hoFileOpen('${h.id}')">📎 파일</button>`:''}<label class="x" style="background:#FFF3EF;color:#243233;cursor:pointer" title="문제지 파일을 올리면 학생 페이지에서 열어 보고 직접 채점해요">${S.hoUp===h.id?'올리는 중…':h.file?'파일 바꾸기':'📎 파일 올리기'}<input type="file" accept=".pdf,image/*" hidden onchange="hoUpload('${h.id}',this)"></label>
       <select onchange="handoutRegroup('${h.id}',this.value)" aria-label="누구 자료인지 바꾸기" title="누구 자료인지 바꾸기" style="color:#0B0B0C;font-size:12.5px;padding:3px 6px;max-width:170px"><option value="">👥 반·학생 바꾸기</option>${hgOpts()}</select>
       <button class="x" onclick="delHandout('${h.id}')">${S.delHo===h.id?'한 번 더 누르면 삭제':'삭제'}</button></li>`).join('')}</ul></div>`).join('')
     :'<p class="muted" style="margin:0">이날 저장된 인쇄 기록이 없어요.</p>'}${hoSheet()}</div>`}
@@ -2025,7 +2049,7 @@ function prnAnalysis(h,sid,wrong){const ws=new Set((wrong||[]).map(String)),qs=(
     summary:`${qs.length}문항 중 ${qs.length-bad.length}개 맞음 (${Math.round((qs.length-bad.length)/Math.max(1,qs.length)*100)}%)`+(lack.length?` · 부족한 유형: ${lack.map(t=>`${t.type} ${pc(t)}%`).join(', ')}`:bad.length?' · 부족한 유형 없음':' · 모두 정답')}}
 function hoSaveGrade(){const o=S.ho,h=D.handouts.find(x=>x.id===o.id);if(!h)return;const via='prn:'+h.id;let n=0,del=0;
   o.sids.forEach(sid=>{const ex=D.analyses.find(a=>a.via===via&&a.sid===sid);
-    if(o.done[sid]){const a=prnAnalysis(h,sid,o.marks[sid]);if(ex)Object.assign(ex,a);else D.analyses.push({id:uid(),...a});n++}
+    if(o.done[sid]){const a=prnAnalysis(h,sid,o.marks[sid]);if(ex){const w=x=>(x.qs||[]).filter(q=>!q.ok).map(q=>String(q.no)).sort().join();if(w(ex)!==w(a))delete ex.byStu;Object.assign(ex,a)}else D.analyses.push({id:uid(),...a});n++}
     else if(ex){D.analyses=D.analyses.filter(x=>x!==ex);del++}});
   if(!n&&!del)return alert('채점한 학생이 없어요');save();o.mode='result';o.rs=o.sids.find(s=>o.done[s])||null;render();alert(`${n}명 채점 저장`+(del?` · ${del}명 지움`:''))}
 // 누적 분석으로 규칙 기반 학습계획: 약한 유형, 무너지는 난이도, 다음 2주

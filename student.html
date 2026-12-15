@@ -94,6 +94,11 @@ body.mini #mbar{transform:none;pointer-events:auto}
 ul.ls{list-style:none;margin:0;padding:0}
 ul.ls li{padding:10px 0;border-bottom:1px solid #F3EEE6;display:flex;gap:10px;align-items:flex-start}
 ul.ls li:last-child{border-bottom:none}
+.ho-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ho-b .x{padding:6px 12px;border-radius:999px;border:1px solid #E7DED3;background:#fff;color:#243233;font-size:13px;font-weight:600;cursor:pointer}
+.ho-b .x.p{background:#243233;color:#FFF8EE;border-color:#243233}
+.gr{margin-top:10px;padding:12px;border-radius:14px;background:#FFF3EF}.gr-n{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:8px 0}
+.gr-n button{height:40px;border-radius:10px;border:1px solid #E7DED3;background:#fff;color:#243233;font-size:15px;font-weight:600;cursor:pointer;padding:0}
+.gr-n button.on{background:#E8817E;border-color:#E8817E;color:#243233;text-decoration:line-through}
 .ls .d{flex:none;width:46px;font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
 .ls .t{flex:1;min-width:0}
 .ls .r{flex:none;font-weight:700;white-space:nowrap}
@@ -331,8 +336,8 @@ async function load(first){if(first)msgView('불러오는 중…');
       return msgView('학생 계정이 아니에요',pr&&pr.role==='teacher'?'선생님은 선생님 앱에서 로그인해 주세요.':'선생님께 계정 연결을 부탁해 주세요.',
         (pr&&pr.role==='teacher'?'<a class="b" href="index.html" style="text-align:center;text-decoration:none;margin-bottom:8px">선생님 앱으로</a>':'')+'<button class="b g" onclick="logout()">로그아웃</button>')}
     ST.prof=pr;const q='&sid=eq.'+encodeURIComponent(pr.sid);
-    const [v,rm,dn]=await Promise.all([rest('student_view?select=data,updated_at'+q),rest('clinic_room_s?select=data'+q).catch(()=>null),rest('student_done?select=tid,done,at'+q).catch(()=>null)]);
-    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.loadedAt=Date.now();markNew();render();pushInit()}
+    const [v,rm,dn,mk]=await Promise.all([rest('student_view?select=data,updated_at'+q),rest('clinic_room_s?select=data'+q).catch(()=>null),rest('student_done?select=tid,done,at'+q).catch(()=>null),rest('student_marks?select=hid,wrong'+q).catch(()=>null)]);
+    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.marks={};(mk||[]).forEach(r=>ST.marks[r.hid]=r.wrong||[]);ST.loadedAt=Date.now();markNew();render();pushInit()}
   catch(e){if(e.status===401&&!ST.sess)return loginView('다시 로그인해 주세요');
     if(first||!ST.data)msgView('기록을 불러오지 못했어요',esc(e.message),'<button class="b" onclick="load(true)" style="margin-bottom:8px">다시 시도</button><button class="b g" onclick="logout()">로그아웃</button>')}}
 function go(k){ST.tab=k;ST.msg='';render();window.scrollTo(0,0)}
@@ -342,6 +347,7 @@ const tkey=t=>t.id||(t.date+'|'+t.title);
 function localDone(){try{return JSON.parse(localStorage.getItem('kong-done-'+(ST.prof&&ST.prof.sid))||'{}')}catch(e){return {}}}
 function eff(){const d=ST.data;if(!d)return d;const o={...d},upd=Date.parse(ST.upd||0)||0,ov={};
   (ST.doneRows||[]).forEach(r=>ov[r.tid]=r.done);Object.entries(localDone()).forEach(([k,v])=>{if(v.at>upd)ov[k]=v.done});
+  const mk=ST.marks||{};if(d.ho)o.ho=d.ho.map(h=>h.id in mk?{...h,g:1,w:mk[h.id].map(String),me:1}:h);
   o.tasks=(d.tasks||[]).map(t=>t.id&&t.id in ov&&ov[t.id]!==!!t.done?{...t,done:ov[t.id],mine:1}:t);
   const rm=ST.room;if(rm){if(!d.vocab&&rm.vocab&&(rm.vocab.book||rm.vocab.units))o.vocab=rm.vocab;
     const have=new Set((d.words||[]).map(w=>w.date)),add=(rm.records||[]).filter(r=>r.vocabWhat&&!have.has(String(r.date).slice(0,10)))
@@ -479,8 +485,34 @@ const NEWB='<span class="nw">NEW</span>';
 const ckBtn=t=>t.id&&!PV?`<button type="button" class="ck${t.done?' on':''}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료로 체크'}" onclick="tick('${esc(t.id)}')">${t.done?'✓':''}</button>`
   :`<span class="ck${t.done?' on':''}" aria-label="${t.done?'완료':'미완료'}">${t.done?'✓':''}</span>`;
 function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
+// ── 받은 문제지: 선생님이 올린 파일 열기 + 직접 채점(틀린 번호 누르기) → student_marks → 선생님 앱이 채점 기록으로 넣음 ──
+function hoCard(d){const l=(d.ho||[]).slice().reverse(),todo=l.filter(h=>!h.g&&h.nos.length),more=ST.hoAll?l:l.slice(0,8);if(!l.length)return '';
+  return `<div class="card"><h2>📄 받은 문제지 <span class="muted" style="font-weight:400">${todo.length?`채점 전 ${todo.length}개`:''}</span></h2>
+  <p class="muted" style="margin:-4px 0 6px;font-size:13px">다 풀었으면 <b>채점하기</b>를 눌러 틀린 번호를 골라요. 선생님 분석에 바로 들어가요.</p>
+  ${ST.hoErr?`<p style="color:#B4534F;font-size:13px;margin:0 0 6px">${esc(ST.hoErr)}</p>`:''}
+  <ul class="ls">${more.map(hoLi).join('')}</ul>${l.length>8?`<button class="b g" style="margin-top:6px" onclick="ST.hoAll=!ST.hoAll;render()">${ST.hoAll?'접기 ▲':`지난 자료 더 보기 (${l.length-8}개) ▼`}</button>`:''}</div>`}
+function hoLi(h){const n=h.nos.length,w=(h.w||[]).length,open=ST.gr&&ST.gr.id===h.id;
+  const st=h.g?`<span class="badge ${w?'chip-w':'chip-s'}">${w?`틀린 ${w}개`:'다 맞음'} · ${n-w}/${n}</span>`:n?'<span class="badge">채점 전</span>':'';
+  return `<li style="display:block"><div style="display:flex;gap:10px"><span class="d">${md(h.date)}</span><span class="t">${esc(h.doc)} ${st}</span></div>
+  <div class="ho-b">${h.f?`<button class="x" onclick="hoOpen('${esc(h.id)}')">📄 문제지 열기</button>`:''}${n&&!PV?`<button class="x ${h.g?'':'p'}" onclick="grOpen('${esc(h.id)}')">${h.g?'✏️ 채점 고치기':'✏️ 채점하기'}</button>`:''}${!n?'<span class="muted" style="font-size:12.5px">선생님이 문항표를 만들면 채점할 수 있어요</span>':''}</div>
+  ${open?grPanel(h):''}</li>`}
+function grPanel(h){const sel=ST.gr.w;
+  return `<div class="gr"><b style="font-size:14px">틀린 번호를 눌러요</b> <span class="muted" style="font-size:12.5px">· 다시 누르면 취소</span>
+  <div class="gr-n">${h.nos.map(no=>`<button class="${sel.includes(no)?'on':''}" aria-pressed="${sel.includes(no)}" onclick="grTog('${esc(no)}')">${esc(no)}</button>`).join('')}</div>
+  <div class="ho-b"><button class="x p" onclick="grSave()" ${ST.gr.busy?'disabled':''}>${ST.gr.busy?'저장 중…':sel.length?`틀린 ${sel.length}개 저장`:'다 맞았어요 저장'}</button><button class="x" onclick="ST.gr=null;render()">취소</button></div></div>`}
+function grOpen(id){const h=(eff().ho||[]).find(x=>x.id===id);if(!h)return;ST.gr=ST.gr&&ST.gr.id===id?null:{id,w:[...(h.w||[])]};render()}
+function grTog(no){const g=ST.gr;if(!g)return;g.w=g.w.includes(no)?g.w.filter(x=>x!==no):[...g.w,no];render()}
+async function grSave(){const g=ST.gr;if(!g||g.busy||PV)return;g.busy=1;render();
+  try{const tk=await token();await req(SB_URL+'/rest/v1/student_marks?on_conflict=sid,hid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({sid:ST.prof.sid,hid:g.id,wrong:g.w,at:new Date().toISOString()})});
+    (ST.marks=ST.marks||{})[g.id]=g.w;ST.gr=null;ST.hoErr='';render()}
+  catch(e){g.busy=0;ST.hoErr='채점을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';render()}}
+async function hoOpen(id){const h=(eff().ho||[]).find(x=>x.id===id);if(!h||!h.f)return;const w=PV?null:window.open('','_blank');
+  try{const tk=await token();const j=await req(SB_URL+'/storage/v1/object/sign/ho/'+h.f,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{"expiresIn":3600}'});
+    if(!j||!j.signedURL)throw new Error('no url');const u=SB_URL+'/storage/v1'+j.signedURL;if(w)w.location=u;else location.href=u}
+  catch(e){if(w)w.close();ST.hoErr='문제지를 열지 못했어요. 잠시 뒤 다시 눌러 주세요';render()}}
 function hwView(d){const ts=d.tasks||[],todo=ts.filter(t=>!t.done).sort((a,b)=>due(a).localeCompare(due(b))),done=ts.filter(t=>t.done).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
-  return `<div class="card"><h2>할 일 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>${todo.length&&!PV&&todo.some(t=>t.id)?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">다 한 숙제는 네모를 눌러 체크해요. 선생님이 확인해요.</p>':''}${todo.length?`<ul class="ls">${todo.map(hwLi).join('')}</ul>`:empty('남은 숙제가 없어요. 잘했어요!','🎉')}</div>
+  return hoCard(d)+`<div class="card"><h2>할 일 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>${todo.length&&!PV&&todo.some(t=>t.id)?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">다 한 숙제는 네모를 눌러 체크해요. 선생님이 확인해요.</p>':''}${todo.length?`<ul class="ls">${todo.map(hwLi).join('')}</ul>`:empty('남은 숙제가 없어요. 잘했어요!','🎉')}</div>
   <div class="card"><h2>완료한 숙제 <span class="muted" style="font-weight:400">최근 ${done.length}개</span></h2>${done.length?`<ul class="ls">${done.map(hwLi).join('')}</ul>`:empty('아직 완료한 숙제 기록이 없어요','📒')}</div>`}
 
 // 성적·진도
