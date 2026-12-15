@@ -200,6 +200,16 @@ details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .calh button:active,.ib:active,.link:active,.fold:active,.pushc button.pb:active,.pushc button.pb2:active,.rf:active,.cal .c.tap:active,.chip-w.tap:active{transform:scale(.94);filter:brightness(.95)}
 .cal .c.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}.chip-w.tap{cursor:pointer;border:0;font:inherit}
 li .t.tap{cursor:pointer}
+#dayPop{position:fixed;inset:0;z-index:9000;background:rgba(36,50,51,0);display:flex;align-items:center;justify-content:center;padding:20px;transition:background .25s}
+#dayPop.on{background:rgba(36,50,51,.45)}
+#dayPop .dp{position:relative;width:min(100%,400px);max-height:80vh;overflow:auto;background:#FFFFFF;color:#243233;border-radius:24px;padding:22px 20px 20px;box-shadow:0 18px 50px rgba(36,50,51,.3);transform-origin:center;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .2s}
+#dayPop .dp h2{margin:0 40px 14px 0;font-size:22px;line-height:1.3}#dayPop .dp h2 small{display:block;font-size:13px;font-weight:600;color:#6B7778;margin-bottom:2px}
+#dayPop .dx{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;border:0;background:#FFF3EF;color:#243233;font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}
+#dayPop .dx:active{transform:scale(.9)}
+#dayPop .ds{border-radius:16px;padding:12px 14px;margin-top:10px}#dayPop .ds b{display:block;font-size:12.5px;margin-bottom:4px;opacity:.8}#dayPop .ds p{margin:2px 0;font-size:15.5px;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere}
+#dayPop .ds.a{background:#D9EBE1}#dayPop .ds.l{background:#FFE9C7}#dayPop .ds.x{background:#FCE1DE}#dayPop .ds.n{background:#FFF3EF}
+#dayPop .de{text-align:center;color:#6B7778;padding:26px 0 10px;font-size:15px}
+@media (prefers-reduced-motion:reduce){#dayPop .dp{transition:none}}
 .rf{display:block;margin:8px auto 0;background:#FFFFFF;border:none;box-shadow:0 1px 0 var(--line);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;min-height:40px}
 @media(max-width:360px){.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.card{padding:14px 16px;border-radius:22px}.tile{padding:14px;border-radius:22px}.tile.w2 b{font-size:34px}.tile b{font-size:26px}.ring{width:70px;height:70px}.tabs{padding:0 4px;left:6px;right:6px}.tabs button{padding:10px 0;font-size:12.5px;letter-spacing:-.02em}.hi h1{font-size:22px}}
 @media(min-width:600px){.card{padding:22px 24px}}
@@ -531,7 +541,7 @@ function attView(d){const m=ST.calM,[y,mo]=m.split('-').map(Number),first=new Da
   const mk={present:'○',late:'△',absent:'×'},s=(d.stats||{})[m]||{},td=today(),cells=[];
   for(let i=0;i<first;i++)cells.push('<div class="c e"></div>');
   for(let k=1;k<=n;k++){const ds=`${m}-${String(k).padStart(2,'0')}`,o=by[ds]||{};
-    cells.push(`<div class="c tap${ds===td?' td':''}" role="button" tabindex="0" aria-label="${md(ds)} 기록 보기" onclick="calDay('${ds}')"><span class="n">${k}</span>${o.reg?`<span class="m ${o.reg}">${mk[o.reg]||''}</span>`:''}${o.cl?`<span class="cl" title="클리닉">${o.cl.status==='absent'?'클×':'클'}</span>`:''}</div>`)}
+    cells.push(`<div class="c tap${ds===td?' td':''}" role="button" tabindex="0" aria-label="${md(ds)} 기록 보기" onclick="calDay('${ds}',this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();calDay('${ds}',this)}"><span class="n">${k}</span>${o.reg?`<span class="m ${o.reg}">${mk[o.reg]||''}</span>`:''}${o.cl?`<span class="cl" title="클리닉">${o.cl.status==='absent'?'클×':'클'}</span>`:''}</div>`)}
   const cl=(d.attendance||[]).filter(a=>a.clinic&&a.date.startsWith(m)&&a.status!=='absent');
   return `<div class="card"><div class="calh"><button onclick="moveM(-1)" aria-label="이전 달">◀</button><b>${y}년 ${mo}월</b><button onclick="moveM(1)" aria-label="다음 달">▶</button></div>
   <div class="cal">${DAYS.map(x=>`<div class="w">${x}</div>`).join('')}${cells.join('')}</div>
@@ -546,13 +556,23 @@ const koErr=m=>{m=String(m||'');return /fetch|network|load failed/i.test(m)?'인
 async function refreshBtn(b){if(b){b.disabled=true;b.textContent='불러오는 중…'}const t0=ST.loadedAt;await load();
   if(ST.loadedAt!==t0)toast('새로 불러왔어요 ✔');else{toast('불러오지 못했어요. 인터넷을 확인해 주세요',1);render()}}
 // 달력 날짜 누르면 그날 기록
-function calDay(ds){const d=eff()||{},at=(d.attendance||[]).filter(a=>a.date===ds),L=[],nm={present:'출석',late:'지각',absent:'결석'};
-  at.forEach(a=>L.push((a.clinic?'클리닉 ':'수업 ')+(nm[a.status]||a.status||'')));
-  (d.lessons||[]).filter(l=>l.date===ds).forEach(l=>{if(l.text)L.push('진도: '+l.text);if(l.hw)L.push('숙제: '+l.hw)});
-  (d.tasks||[]).filter(t=>t.date===ds).forEach(t=>L.push('받은 숙제: '+t.title+(t.done?' ✓':'')));
-  (d.words||[]).filter(w=>w.date===ds).forEach(w=>L.push('단어시험'+(w.score!=null&&w.score!==''?' '+w.score:'')));
-  (d.clinics||[]).filter(c=>c.date===ds&&c.did).forEach(c=>L.push('클리닉에서: '+c.did));
-  toast(md(ds)+(L.length?'\n'+L.join('\n'):' · 기록 없음'))}
+function calDay(ds,cell){const d=eff()||{},at=(d.attendance||[]).filter(a=>a.date===ds),nm={present:'출석',late:'지각',absent:'결석'},S=[];
+  const sec=(c,t,l)=>l.length?S.push(`<div class="ds ${c}"><b>${t}</b>${l.map(x=>`<p>${x}</p>`).join('')}</div>`):0;
+  at.filter(a=>!a.clinic).forEach(a=>sec(a.status==='present'?'a':a.status==='late'?'l':'x','수업 출결',[nm[a.status]||esc(a.status||'')]));
+  const cl=at.filter(a=>a.clinic),cd=(d.clinics||[]).filter(c=>c.date===ds&&c.did);
+  if(cl.length||cd.length)sec(cl.some(a=>a.status==='absent')?'x':'a','클리닉',[...cl.map(a=>nm[a.status]||''),...cd.map(c=>esc(c.did))].filter(Boolean));
+  const ls=(d.lessons||[]).filter(l=>l.date===ds);sec('n','진도',ls.filter(l=>l.text).map(l=>esc(l.text)));sec('n','수업 숙제',ls.filter(l=>l.hw).map(l=>esc(l.hw)));
+  sec('n','받은 숙제',(d.tasks||[]).filter(t=>t.date===ds).map(t=>esc(t.title)+(t.done?' ✓':'')));
+  sec('n','단어시험',(d.words||[]).filter(w=>w.date===ds).map(w=>[w.units?esc(w.units):'',w.score!=null&&w.score!==''?'<b style="display:inline;font-size:inherit;opacity:1">'+esc(w.score)+'</b>':''].filter(Boolean).join(' · ')||'봤어요'));
+  const [y,m,dd]=ds.split('-').map(Number),dw=DAYS[new Date(y,m-1,dd).getDay()];
+  let p=document.getElementById('dayPop');if(p)p.remove();p=document.createElement('div');p.id='dayPop';p.setAttribute('role','dialog');p.setAttribute('aria-modal','true');p.setAttribute('aria-label',`${m}월 ${dd}일 기록`);
+  p.innerHTML=`<div class="dp"><button type="button" class="dx" aria-label="닫기" onclick="dayClose()">✕</button><h2><small>${y}년</small>${m}월 ${dd}일 ${dw}요일</h2>${S.join('')||'<p class="de">이날은 기록이 없어요</p>'}</div>`;
+  p.addEventListener('click',e=>{if(e.target===p)dayClose()});document.body.appendChild(p);document.body.style.overflow='hidden';
+  const c=p.querySelector('.dp');if(cell&&cell.getBoundingClientRect){const r=cell.getBoundingClientRect(),q=c.getBoundingClientRect();
+    c.style.transition='none';c.style.opacity='.3';c.style.transform=`translate(${r.left+r.width/2-(q.left+q.width/2)}px,${r.top+r.height/2-(q.top+q.height/2)}px) scale(${Math.max(.12,r.width/q.width)})`;dayClose.from=c.style.transform}else dayClose.from='scale(.9)';
+  void c.offsetWidth;c.style.transition='';requestAnimationFrame(()=>{p.classList.add('on');c.style.opacity='1';c.style.transform='none'});setTimeout(()=>{const x=p.querySelector('.dx');x&&x.focus({preventScroll:true})},50)}
+function dayClose(){const p=document.getElementById('dayPop');if(!p)return;const c=p.querySelector('.dp');p.classList.remove('on');c.style.opacity='0';c.style.transform=dayClose.from||'scale(.9)';document.body.style.overflow='';setTimeout(()=>p.remove(),280)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')dayClose()});
 function weakTip(i){const p=(eff()||{}).plan||{},w=(p.weak||[])[i];if(!w)return;const x=(p.plan||[]).find(q=>q.type===w.type);
   toast(`${w.type} 정답률 ${w.r}%`+(x?`\n주 ${x.freq}회 · ${x.n}문제${x.tip?'\n'+x.tip:''}`:''))}
 function moveM(k){let[y,m]=ST.calM.split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}ST.calM=`${y}-${String(m).padStart(2,'0')}`;render()}
