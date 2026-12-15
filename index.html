@@ -1496,6 +1496,8 @@ function delAnalysis(id,btn){if(anDelArm!==id){anDelArm=id;btn.textContent='정�
 // 사진은 최대 50장. Claude 한 번에 보낼 수 있는 장수(AI.max)씩 나눠 분석한 뒤, 여러 묶음이면 결과를 한 번 더 합쳐 하나의 분석으로 저장
 const AN_MAX=50;
 // 아이폰 사진(HEIC·큰 파일)은 Claude가 거절하므로 보내기 전에 JPEG(긴 변 2000px)로 바꿈
+// 사진 분석이 3분 넘게 안 끝나면 멈추고 다시 하라고 안내
+function aiWait(p,o,ms=180000){return Promise.race([AI.sample.json(p,o),new Promise((_,no)=>setTimeout(()=>no({code:'timeout'}),ms))])}
 async function toJpeg(f,max=2000){try{const url=URL.createObjectURL(f);
   const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
   const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
@@ -1872,7 +1874,7 @@ JSON만: {"items":[{"no":1,"type":"어법","level":"중","topic":"..."}],"wrong"
     if(!typed&&Array.isArray(r.wrong)){t.wrong=r.wrong.map(n=>parseInt(n,10)).filter(n=>m[n]);t.done=true;t.wrongAt=today()}else if(typed){t.wrong=/^(0|없음|다\s*맞음)$/.test(typed)?[]:parseNos(typed);t.done=true}
     same.forEach(x=>hwApply(x));if(h)D.analyses.forEach(a=>{if(a.via==='prn:'+h.id&&!a.hw)Object.assign(a,prnAnalysis(h,a.sid,(a.qs||[]).filter(q=>!q.ok).map(q=>q.no)))});
     save();render();alert(`${items.length}문항 유형 채움`+(t.wrong?` · 틀린 ${t.wrong.length}개 분석`:' · 틀린 번호를 넣고 저장하세요')+(h?' (같은 자료 받은 학생 모두 적용)':''))}
-  catch(e){const M={not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'문항을 읽지 못했어요. 다시 시도해 주세요'};st('⚠ '+(M[e&&e.code]||'읽기에 실패했어요'))}}function hwRows(sid,date){return hwDueOn(sid,date).map(t=>{const h=hwHandout(t),late=hwDue(t)<date;
+  catch(e){const M={timeout:'3분 넘게 답이 없어요. 사진 장수를 줄이거나 잠시 뒤 다시 넣어 주세요',not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'문항을 읽지 못했어요. 다시 시도해 주세요'};st('⚠ '+(M[e&&e.code]||'읽기에 실패했어요'))}}function hwRows(sid,date){return hwDueOn(sid,date).map(t=>{const h=hwHandout(t),late=hwDue(t)<date;
   return `<tr class="pr-hwr"><td class="muted" style="font-size:12.5px;padding-left:18px">📝 숙제${late?' <b style="color:#D9480F">밀림</b>':t.date===date?' <b style="color:#B4534F">이날 냄</b>':''}</td>
     <td colspan="2" style="font-size:13.5px"><b>${esc(t.title)}</b> <span class="muted">${esc(t.date.slice(5))} 낸 것 · 기한 ${esc(hwDue(t).slice(5))}${h?` · 문항표 ${h.items.length}문항`:''}</span>${t.done?' <span class="badge" style="background:#E7F5EA;color:#2F9E44">완료</span>':''}</td>
     <td><input class="pr-hw" data-tid="${t.id}" inputmode="numeric" value="${t.wrong?(t.wrong.length?t.wrong.join(' '):'0'):''}" placeholder="틀린 번호 (예: 3 7 12-14 · 다 맞으면 0)" style="width:100%;min-width:120px"></td></tr>`}).join('')}
@@ -2037,7 +2039,7 @@ JSON만: {"items":[{"no":18,"type":"주장","level":"하","topic":"...","src":""
     const T=HO_TYPES(),arr=(r&&Array.isArray(r.items)?r.items:[]).map(q=>({no:parseInt(q&&q.no,10),type:T.includes(String(q&&q.type).replace(/\s/g,''))?String(q.type).replace(/\s/g,''):'기타',level:LV.includes(q&&q.level)?q.level:'중',...(q&&q.topic?{topic:String(q.topic).slice(0,60)}:{}),...(q&&q.src?{src:String(q.src).slice(0,60)}:{})})).filter(q=>q.no>0&&q.no<1000);
     if(!arr.length)throw{code:'invalid_json'};const m={};arr.forEach(q=>{const o=S.ho.items.find(x=>String(x.no)===String(q.no));m[q.no]={...q,src:q.src||(o&&o.src)||''}});
     S.ho.items=Object.values(m).sort((a,b)=>a.no-b.no);render();alert(`${S.ho.items.length}문항 채움 · 확인하고 저장하세요`)}
-  catch(e){const M={not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'문항을 읽지 못했어요. 다시 시도하거나 직접 입력하세요'};st('⚠ '+(M[e&&e.code]||'읽기에 실패했어요. 직접 입력하세요'))}}
+  catch(e){const M={timeout:'3분 넘게 답이 없어요. 사진 장수를 줄이거나 잠시 뒤 다시 넣어 주세요',not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'문항을 읽지 못했어요. 다시 시도하거나 직접 입력하세요'};st('⚠ '+(M[e&&e.code]||'읽기에 실패했어요. 직접 입력하세요'))}}
 function hoStat(sid){const o=S.ho;return o.done[sid]?`${o.items.length-(o.marks[sid]||[]).filter(n=>o.items.some(q=>String(q.no)===String(n))).length}/${o.items.length}`:'채점 전'}
 function hoSync(sid){const r=$('gr_'+sid);if(!r)return;r.querySelector('.gr-st').textContent=hoStat(sid);r.classList.toggle('graded',!!S.ho.done[sid]);
   r.querySelectorAll('.qc').forEach(b=>b.classList.toggle('on',(S.ho.marks[sid]||[]).map(String).includes(b.dataset.no)))}
@@ -2223,13 +2225,13 @@ async function sxPhoto(eid,sid,inp){const fs=[...inp.files];inp.value='';if(!fs.
     e=D.exams.find(x=>x.school===school&&+x.year===year&&x.grade===grade&&x.term===term);
     if(!e){e={id:uid(),school,year,grade,term,subject:'영어',total:null,pages:null,types:[],questions:[],results:{},manual:true};D.exams.push(e)}
     e.forSids=[...new Set([...(e.forSids||[]),sid])]}
-  if(!AI.sample)await initAI();if(!AI.ok)return alert(AI.why);
+  if(!AI.sample)await initAI();if(!AI.ok){S.sxPh={k:sid,msg:'⚠ 사진 읽기는 claude.ai 링크(아티팩트)에서만 돼요. 거기서 다시 넣어 주세요'};render();return alert(AI.why)}
   const st=t=>{S.sxPh={k:sid,msg:t};const el=$('sxPh');if(el)el.textContent=t};
   const imgs=[];st('사진 준비 중…');for(const f of fs.slice(0,AN_MAX)){const j=await toJpeg(f);if(j)imgs.push(j)}if(!imgs.length)return st('⚠ 사진을 열 수 없어요');
   const per=Math.max(1,AI.max||5),chunks=[];for(let i=0;i<imgs.length;i+=per)chunks.push(imgs.slice(i,i+per));
   const needQ=!(e.questions||[]).some(q=>q.type),T=EX_TYPES(),wrong=new Set(),items={},pts={};let score=null,unc=[];
   try{let done=0;st(`시험지 채점 읽는 중… ${chunks.length>1?`${chunks.length}묶음 한꺼번에 · `:''}1~2분 걸려요`);
-    const rs=await Promise.all(chunks.map((_,c)=>AI.sample.json(`첨부한 사진 ${chunks[c].length}장은 학생이 실제로 푼 ${e.school} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length})`:''}다. 채점 표시(×, /, 빗금, 빨간 표시, 정답 고쳐 쓴 것)와 학생이 고른 답·답안지를 보고 틀린 문항 번호를 찾아라.
+    const rs=await Promise.all(chunks.map((_,c)=>aiWait(`첨부한 사진 ${chunks[c].length}장은 학생이 실제로 푼 ${e.school} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length})`:''}다. 채점 표시(×, /, 빗금, 빨간 표시, 정답 고쳐 쓴 것)와 학생이 고른 답·답안지를 보고 틀린 문항 번호를 찾아라.
 - wrong: 틀린 문항 번호 문자열 배열. 서술형은 "서1"처럼. 감점된 서술형도 틀린 것으로.
 - score: 시험지에 적힌 총점이 보이면 숫자, 없으면 null.
 ${needQ?`- items: 보이는 모든 문항 {"no":"1","type":"...","level":"하|중|상","note":"묻는 핵심 25자 이내","pts":3.5}. type은 반드시 다음 중 하나: ${T.join(', ')}. pts는 문항 옆에 적힌 배점([3.5점], (4점) 등) 숫자, 안 보이면 null.`:'- items: []'}
@@ -2241,7 +2243,7 @@ ${needQ?`- items: 보이는 모든 문항 {"no":"1","type":"...","level":"하|�
     (r&&Array.isArray(r.wrong)?r.wrong:[]).forEach(n=>{const x=String(n).replace(/\s|번/g,'');if(x)wrong.add(x)});
     if(r&&r.score!=null&&!isNaN(+r.score)&&+r.score<=100)score=+r.score;if(r&&r.uncertain)unc.push(String(r.uncertain).slice(0,150));
     (r&&Array.isArray(r.items)?r.items:[]).forEach(q=>{const no=String(q&&q.no||'').replace(/\s/g,'');if(!no)return;const ty=String(q.type||'').replace(/\s/g,'');items[no]={no,type:T.includes(ty)?ty:'기타',level:LV.includes(q.level)?q.level:'중',source:'',note:String(q.note||'').slice(0,80),pts:ptsOf(q.pts)};if(items[no].pts)pts[no]=items[no].pts})}}
-  catch(er){const M={not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'시험지를 읽지 못했어요. 더 밝고 반듯하게 찍어 다시'};return st('⚠ '+(M[er&&er.code]||'읽기에 실패했어요. 다시 시도해 주세요'))}
+  catch(er){const M={timeout:'3분 넘게 답이 없어요. 사진 장수를 줄이거나 잠시 뒤 다시 넣어 주세요',not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'시험지를 읽지 못했어요. 더 밝고 반듯하게 찍어 다시'};return st('⚠ '+(M[er&&er.code]||'읽기에 실패했어요. 다시 시도해 주세요'))}
   const key=n=>{const m=/^(서?)(\d+)/.exec(n);return m?(m[1]?1000:0)+ +m[2]:2000};
   if(needQ&&!Object.keys(items).length)unc.push('문항(유형)을 읽지 못해 분석은 안 나와요. 문제가 보이는 쪽 사진도 넣어 주세요');
   if(needQ&&Object.keys(items).length){e.questions=Object.values(items).sort((a,b)=>key(a.no)-key(b.no));e.total=e.questions.filter(q=>!/^서/.test(q.no)).length||e.total;
@@ -2329,7 +2331,7 @@ async function examPhotos(eid,inp){const e=D.exams.find(x=>x.id===eid),fs=[...in
   const per=Math.max(1,AI.max||5),chunks=[];for(let i=0;i<imgs.length;i+=per)chunks.push(imgs.slice(i,i+per));
   const T=EX_TYPES(),qs={},crit={},fe=new Set(),tips=new Set(),gp=new Set(),notes=[];let subj=0,unc=[];
   try{let done=0;st(`시험지 읽는 중… ${chunks.length>1?`${chunks.length}묶음 한꺼번에 · `:''}1~2분 걸려요`);
-    const rs=await Promise.all(chunks.map((_,c)=>AI.sample.json(`첨부한 사진 ${chunks[c].length}장은 ${e.school} ${e.year} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length}번째 묶음)`:''}다. 한국 영어학원 선생님이 내신 대비용으로 분석한다.
+    const rs=await Promise.all(chunks.map((_,c)=>aiWait(`첨부한 사진 ${chunks[c].length}장은 ${e.school} ${e.year} ${e.grade} ${e.term} 영어 시험지${chunks.length>1?`의 일부(${c+1}/${chunks.length}번째 묶음)`:''}다. 한국 영어학원 선생님이 내신 대비용으로 분석한다.
 - items: 보이는 모든 문항. no는 번호 문자열("1","서1"처럼 서술형은 "서" 붙임). type은 반드시 다음 중 하나: ${T.join(', ')}. level은 "하"/"중"/"상"(${e.grade} 학생 기준). source는 지문 출처(교과서 몇 과, 모의고사 등)를 알 수 있을 때만, 모르면 "". note는 묻는 핵심 포인트 한국어 25자 이내. pts는 문항 옆에 적힌 배점([3.5점], (4점) 등) 숫자, 안 보이면 null.
 - criteria: 각 1~5점(5=어려움). grammar(문법 문항 비중), vocabQ(어휘 문항의 어휘 수준), choiceVocab(선지 어휘 수준), transform(교과서 본문 변형 정도). 각 {"score":n,"note":"한 줄 근거"}.
 - grammar_points: 출제된 문법 포인트(예: "관계대명사 what"). features: 출제 특징 2~4개. tips: 다음 시험 대비 팁 2~4개. subjective: 서술형 문항 수.
@@ -2342,7 +2344,7 @@ async function examPhotos(eid,inp){const e=D.exams.find(x=>x.id===eid),fs=[...in
     const cr=r&&r.criteria||{};EXC.forEach(([k])=>{const v=+(cr[k]||{}).score;if(v>=1&&v<=5){(crit[k]=crit[k]||{s:[],n:[]}).s.push(v);if(cr[k].note)crit[k].n.push(String(cr[k].note).slice(0,120))}});
     (r.grammar_points||[]).forEach(x=>gp.add(String(x).slice(0,40)));(r.features||[]).forEach(x=>fe.add(String(x).slice(0,150)));(r.tips||[]).forEach(x=>tips.add(String(x).slice(0,150)));
     subj+=+r.subjective||0;if(r.uncertain)unc.push(String(r.uncertain).slice(0,150))}}
-  catch(er){const M={not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'시험지를 읽지 못했어요. 더 밝고 반듯하게 찍어 다시'};
+  catch(er){const M={timeout:'3분 넘게 답이 없어요. 사진 장수를 줄이거나 잠시 뒤 다시 넣어 주세요',not_granted:'Claude 사용을 허용해야 해요',rate_limited:'사용량이 많아요. 잠시 후 다시',invalid_json:'시험지를 읽지 못했어요. 더 밝고 반듯하게 찍어 다시'};
     if(!Object.keys(qs).length)return st('⚠ '+(M[er&&er.code]||'읽기에 실패했어요. 다시 시도해 주세요'));unc.push('일부 사진은 읽지 못함')}
   const key=n=>{const m=/^(서?)(\d+)/.exec(n);return m?(m[1]?1000:0)+ +m[2]:2000};
   const arr=Object.values(qs).sort((a,b)=>key(a.no)-key(b.no));if(!arr.length)return st('⚠ 문항을 찾지 못했어요');
