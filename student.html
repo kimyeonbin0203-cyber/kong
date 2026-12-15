@@ -682,12 +682,12 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
 (function(){let y0=null,d=0,on=false,el=null;const TH=70;
   const box=()=>{if(!el){el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↻</span>';document.body.appendChild(el)}return el};
   const inScroll=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement){if(n.scrollTop>0)return true;if(n.matches&&n.matches('input,textarea,select,[contenteditable],.modal,dialog'))return true}return false};
-  const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px)`};
+  const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px) rotate(${Math.min(k,160)*2.25}deg)`};
   const hide=()=>{if(!el)return;el.classList.add('go');el.classList.remove('spin');el.style.opacity=0;el.style.transform='translateY(-60px)'};
   addEventListener('touchstart',e=>{d=0;y0=(!on&&e.touches.length===1&&scrollY<=0&&!inScroll(e.target))?e.touches[0].clientY:null},{passive:true});
   addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){hide();return}show(d)},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(d<TH||scrollY>0)return hide();
-    on=true;const b=box();b.classList.add('go','spin');b.style.opacity=1;b.style.transform='translateY(26px)';
+    on=true;const b=box();b.classList.add('go','spin');b.style.opacity=1;b.style.transform=`translateY(26px) rotate(${Math.min(d,160)*2.25}deg)`;
     try{await (window.ptrGo?window.ptrGo():0)}catch(e){}location.reload()});
 })();
 </script>
