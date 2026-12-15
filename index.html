@@ -1437,7 +1437,14 @@ message(){
 
 // ── 문제 풀이 사진 분석 (claude.ai 링크에서만: sample 기능으로 사진을 Claude에게 보냄) ──
 const AI={ok:false,max:0,sample:null,why:'claude.ai 링크(온라인 저장 주소)에서 열어야 사진 분석을 쓸 수 있습니다.'};
-async function initAI(){if(!(window.claude&&claude.use))return;AI.why='사진 분석 기능을 확인하는 중입니다…';
+// 홈 화면 앱(yeonbase.io.kr): Supabase 함수 ai-read가 Claude로 사진을 읽음(선생님 로그인 필요, 열쇠는 Supabase 비밀값)
+const AI_ERR={no_key:'사진 읽기 열쇠(ANTHROPIC_API_KEY)가 아직 Supabase에 없어요',not_teacher:'선생님 로그인이 필요해요',bad_key:'사진 읽기 열쇠가 맞지 않아요',refusal:'이 사진은 읽을 수 없다고 해요'};
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
+async function aiRemote(prompt,o){const images=await Promise.all(((o&&o.images)||[]).map(b64));
+  const r=await fetch(SB_URL+'/functions/v1/ai-read',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await sbToken(),'Content-Type':'application/json'},body:JSON.stringify({prompt,images})});
+  let j;try{j=JSON.parse((await r.text()).trim())}catch(e){throw {code:'failed'}}
+  if(!j||!j.ok){const c=j&&j.code||'failed';if(AI_ERR[c])alert(AI_ERR[c]);throw {code:c}}return j.data}
+async function initAI(){if(!(window.claude&&claude.use)){if(SBMODE){AI.ok=true;AI.max=10;AI.sample={json:aiRemote,limits:async()=>({images:{maxCount:10}})}}return}AI.why='사진 분석 기능을 확인하는 중입니다…';
   let s=null;try{s=await claude.use('sample')}catch(e){}
   const lim=s?await s.limits().catch(()=>null):null;
   if(lim&&lim.images){AI.ok=true;AI.sample=s;AI.max=lim.images.maxCount}else AI.why='이 화면에서는 사진 분석을 쓸 수 없습니다. Claude 앱이나 claude.ai에서 링크를 열어 주세요.';
@@ -2225,7 +2232,7 @@ async function sxPhoto(eid,sid,inp){const fs=[...inp.files];inp.value='';if(!fs.
     e=D.exams.find(x=>x.school===school&&+x.year===year&&x.grade===grade&&x.term===term);
     if(!e){e={id:uid(),school,year,grade,term,subject:'영어',total:null,pages:null,types:[],questions:[],results:{},manual:true};D.exams.push(e)}
     e.forSids=[...new Set([...(e.forSids||[]),sid])]}
-  if(!AI.sample)await initAI();if(!AI.ok){S.sxPh={k:sid,msg:'⚠ 사진 읽기는 claude.ai 링크(아티팩트)에서만 돼요. 거기서 다시 넣어 주세요'};render();return alert(AI.why)}
+  if(!AI.sample)await initAI();if(!AI.ok){S.sxPh={k:sid,msg:'⚠ '+(AI.why||'사진을 읽을 수 없어요')};render();return alert(AI.why)}
   const st=t=>{S.sxPh={k:sid,msg:t};const el=$('sxPh');if(el)el.textContent=t};
   const imgs=[];st('사진 준비 중…');for(const f of fs.slice(0,AN_MAX)){const j=await toJpeg(f);if(j)imgs.push(j)}if(!imgs.length)return st('⚠ 사진을 열 수 없어요');
   const per=Math.max(1,AI.max||5),chunks=[];for(let i=0;i<imgs.length;i+=per)chunks.push(imgs.slice(i,i+per));
