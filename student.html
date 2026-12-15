@@ -111,6 +111,18 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .fold{appearance:none;-webkit-appearance:none;border:0;width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;background:#FFFFFF;color:#22202B;border-radius:28px;padding:18px 20px;margin:0 0 14px;font:inherit;cursor:pointer;touch-action:manipulation;box-shadow:0 1px 2px rgba(34,32,43,.04)}
 .fold b{display:block;font-size:17px}.fold small{display:block;font-size:13px;color:#6B6577;margin-top:3px}.fold .fa{flex:none;font-size:13px;font-weight:700;color:#5B4BB7;background:#E9E2FB;border-radius:999px;padding:7px 12px}
 .fold.on{background:#E9E2FB}.fold.on .fa{background:#FFFFFF}.fold:focus-visible{outline:3px solid #7B68EE;outline-offset:2px}
+.agree{border:0;margin:4px 0 0;padding:14px;background:#F8F4FC;border-radius:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.agree legend{float:left;width:100%;padding:0;font-weight:800;font-size:15px;color:#22202B;margin-bottom:2px}
+.ag-age{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px;color:#22202B}.ag-age>span{font-weight:700}.ag-age label{display:flex;align-items:center;gap:6px;font-weight:600;margin:0}
+.ag-all{display:flex;align-items:center;gap:8px;background:#FFFFFF;border-radius:14px;padding:10px 12px;font-size:14.5px;color:#22202B;margin:0}
+.ag{background:#FFFFFF;border-radius:14px;padding:9px 12px}.ag>label{display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:600;color:#22202B;margin:0}.ag>label span{flex:1;min-width:0}
+.form .ag-age label,.form .ag-all,.form .ag>label{flex-direction:row}.form .ag-age label{gap:6px}.form .ag-all{gap:10px}.form .ag>label{gap:10px}
+.form .agree input[type=checkbox],.form .agree input[type=radio]{padding:0;border-radius:4px;box-shadow:none;width:20px;height:20px;min-height:0;margin:0;flex:none;accent-color:#7B68EE}
+.ag details{margin:4px 0 0 28px}.ag summary{cursor:pointer;font-size:12.5px;color:#5B4BB7;font-weight:700;list-style:none}.ag summary::-webkit-details-marker{display:none}.ag summary::after{content:' ▼'}.ag details[open] summary::after{content:' ▲'}
+.terms{max-height:240px;overflow:auto;margin-top:6px;padding:10px 12px;background:#FBF7F2;border-radius:12px;font-size:12.5px;line-height:1.6;color:#3A3644;overflow-wrap:anywhere}
+.terms h4{margin:0 0 6px;font-size:13.5px}.terms p{margin:0 0 6px}.terms ul{margin:0 0 6px;padding-left:18px}.terms li{margin:0 0 3px}
+.kid{display:flex;flex-direction:column;gap:8px;background:#FFE4D6;border-radius:16px;padding:12px}.kid[hidden]{display:none}.kid>p{margin:0;font-size:13.5px;color:#8A3B12}
+#lbtn:disabled{opacity:.45;cursor:not-allowed}
 .pushc{padding:14px 18px}.pushc p{margin:6px 0 0;font-size:13.5px;color:#5A5566;line-height:1.5}.pushc .pr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pushc .pr small{display:block;font-size:12.5px;color:#6B6577;font-weight:500;margin-top:2px}.pushc.on{background:#F8F4FC}.pushc .pm{color:#5B4BB7;font-weight:600}.pbs{display:flex;gap:6px}
 .pushc button.pb{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#22202B;color:#FFFFFF;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:42px;cursor:pointer;touch-action:manipulation}
@@ -203,27 +215,86 @@ const seg=on=>`<div class="seg" role="tablist"><button type="button" role="tab" 
 const GRADES=['초4','초5','초6','중1','중2','중3','고1','고2','고3'];
 // 처음 온 기기는 회원가입부터, 한 번이라도 로그인했던 기기는 로그인부터
 function startView(){let had=false;try{had=!!localStorage.getItem('kong-stu-had')}catch(e){}had?loginView():signupView()}
+// ── 가입 동의 (약관·개인정보·위탁/국외이전·만 14세 미만 보호자). 문구 바꾸면 AGREE_VER 올리기 ──
+const AGREE_VER='2026-12-15';
+const AG_DOCS={
+terms:`<h4>YeonBase 학생 서비스 이용약관</h4>
+<p><b>제1조 (목적)</b> 이 약관은 연빈쌤(이하 '선생님')이 운영하는 YeonBase 학생 페이지(이하 '서비스')를 학생이 이용할 때 지켜야 할 내용과 서로의 권리·의무를 정해요.</p>
+<p><b>제2조 (서비스 내용)</b> 서비스에서는 내 출결, 숙제와 완료 체크, 단어시험·클리닉 기록, 시험 성적, 문제 풀이 분석, 학습 계획, 선생님 코멘트를 볼 수 있고, 원하면 수업·클리닉 알림을 받을 수 있어요. 서비스는 무료예요.</p>
+<p><b>제3조 (가입과 승인)</b> ① 학생 본인이 직접 가입하고, 선생님이 학원 학생인지 확인해 승인한 뒤부터 내 기록이 보여요. ② 만 14세 미만은 보호자(법정대리인)의 동의가 있어야 가입할 수 있어요. ③ 다른 사람의 이름이나 정보로 가입하면 안 되고, 그런 계정은 선생님이 삭제할 수 있어요.</p>
+<p><b>제4조 (계정 관리)</b> ① 아이디와 비밀번호는 내가 관리하고, 다른 사람에게 알려 주거나 빌려 주지 않아요. ② 비밀번호를 잊었거나 다른 사람이 쓴 것 같으면 바로 선생님께 말해요. 선생님이 새 비밀번호를 만들어 줘요.</p>
+<p><b>제5조 (지켜야 할 것)</b> ① 다른 학생의 기록을 보려고 하거나, 서비스를 고장 내거나 방해하는 행동을 하지 않아요. ② 서비스 화면(성적·분석 등)을 캡처해 다른 학생 정보가 드러나게 퍼뜨리지 않아요.</p>
+<p><b>제6조 (기록)</b> ① 기록은 선생님이 수업하며 입력하거나 클리닉실 기록에서 자동으로 옮겨진 것이에요. ② 틀린 내용이 있으면 선생님께 말하면 고쳐 줘요. ③ 서비스의 성적·분석은 공부를 돕기 위한 참고 자료이고 학교의 공식 성적이 아니에요.</p>
+<p><b>제7조 (알림)</b> 수업·클리닉 알림은 학생이 직접 켠 기기에만 보내고, 언제든 끌 수 있어요.</p>
+<p><b>제8조 (서비스 변경·중단)</b> 점검, 학원 사정, 외부 서버 장애 등으로 서비스가 잠시 멈추거나 바뀔 수 있어요. 중요한 변경은 서비스 화면에서 미리 알려요.</p>
+<p><b>제9조 (탈퇴·이용 종료)</b> ① 학생이나 보호자는 언제든 선생님께 말해 계정을 지울 수 있어요. ② 수강이 끝나면 선생님이 계정을 정리해요. ③ 이 약관을 어기면 선생님이 이용을 멈추거나 계정을 지울 수 있어요.</p>
+<p><b>제10조 (약관 변경)</b> 약관이 바뀌면 서비스 화면에서 알리고, 중요한 내용은 다시 동의를 받아요.</p>
+<p class="muted">시행일: 2026년 12월 15일</p>`,
+priv:`<h4>개인정보 수집·이용 동의</h4>
+<p><b>1. 수집하는 항목</b></p>
+<ul><li>가입할 때: 이름, 아이디, 비밀번호(암호화해 저장하며 선생님도 볼 수 없어요), 학년</li>
+<li>만 14세 미만일 때: 보호자 이름, 보호자 휴대폰 번호 (보호자 동의 확인용)</li>
+<li>이용하면서 생기는 기록: 출결, 숙제와 완료 체크, 단어시험·클리닉 기록(클리닉실 입실·퇴실 시간 포함), 시험 성적, 문제 풀이 결과와 분석(채점한 시험지·문제 사진 포함), 학습 진도·계획, 선생님 코멘트</li>
+<li>알림을 켰을 때: 알림을 보낼 기기 주소(브라우저가 만든 알림용 주소)</li>
+<li>자동으로 생기는 정보: 로그인 시간 등 접속 기록</li></ul>
+<p><b>2. 이용 목적</b> 학습 관리와 학생·학부모에게 학습 상황 안내, 본인 확인과 계정 관리, 맞춤 학습 계획과 문제 분석, 수업·클리닉 알림</p>
+<p><b>3. 보관 기간</b> 수강하는 동안 보관해요. 탈퇴하거나 수강이 끝나면 계정과 학생 페이지 정보를 바로 지워요. 다만 수업 기록(출결·성적 등)은 학원 운영 기록으로 수강이 끝난 뒤 최대 1년까지 보관한 다음 지워요.</p>
+<p><b>4. 동의하지 않을 권리</b> 동의하지 않아도 돼요. 다만 동의하지 않으면 학생 페이지에 가입할 수 없어요(수업을 듣는 데는 영향이 없어요).</p>
+<p><b>5. 나와 보호자의 권리</b> 학생과 보호자는 언제든 내 정보를 보거나, 고치거나, 지우거나, 처리를 멈춰 달라고 선생님께 직접 요청할 수 있어요.</p>`,
+trans:`<h4>개인정보 처리 위탁·국외 이전 동의</h4>
+<p>서비스를 운영하려고 아래 회사의 서비스를 이용하고, 그 과정에서 개인정보가 저장되거나 전달돼요. 모두 인터넷으로 서비스를 이용하는 동안 수시로 전달되고, 계정을 지우거나 서비스를 그만 쓰면 함께 지워요.</p>
+<ul><li><b>Supabase Inc.</b> (미국 회사, 서버는 대한민국 서울): 계정과 학습 기록 저장</li>
+<li><b>Google LLC</b> (미국): 클리닉실 기록(이름, 입실·퇴실 시간, 단어·듣기·독해 기록)을 구글 시트에 저장·처리</li>
+<li><b>Anthropic PBC</b> (미국): 선생님이 채점한 문제 사진의 AI 분석(문제 유형·정답 여부). 사진에 이름이 나오지 않게 해서 분석해요</li>
+<li><b>GitHub Inc.</b> (미국): 학생 페이지 화면을 전달(개인정보는 저장하지 않아요)</li>
+<li><b>알림 전달 회사</b> (Google·Apple·Mozilla 등, 내 브라우저에 따라 다름): 알림을 켰을 때 알림 전달</li></ul>
+<p>동의하지 않을 수 있지만, 동의하지 않으면 학생 페이지에 가입할 수 없어요.</p>`,
+kid:`<h4>만 14세 미만 보호자(법정대리인) 동의</h4>
+<p>만 14세 미만 학생의 개인정보는 보호자의 동의가 있어야 받을 수 있어요(개인정보 보호법 제22조의2). 보호자께서 위 이용약관, 개인정보 수집·이용, 위탁·국외 이전 내용을 읽고 동의해 주세요.</p>
+<p>보호자 이름과 휴대폰 번호는 선생님이 보호자 동의를 확인하는 데만 쓰고, 학생 계정을 지울 때 함께 지워요. 선생님이 보호자께 연락해 동의를 확인한 뒤 가입을 승인해요.</p>`};
+const KID_GR=['초4','초5','초6','중1'];
+const agBox=(id,label,doc,on)=>`<div class="ag"><label><input type="checkbox" class="agr" id="${id}" onchange="agSync()"${on?' checked':''}><span>${label}</span></label><details><summary>보기</summary><div class="terms">${AG_DOCS[doc]}</div></details></div>`;
+function agSync(){const req=[...document.querySelectorAll('.agr')],all=$('agAll'),kid=document.querySelector('input[name=age]:checked'),u=kid&&kid.value==='u';
+  const kb=$('kidBox');if(kb)kb.hidden=!u;const kc=$('agKid');if(kc&&!u)kc.checked=false;
+  const need=req.filter(x=>x.id!=='agKid'||u);if(all)all.checked=need.every(x=>x.checked);
+  const ok=need.every(x=>x.checked)&&!!kid;const b=$('lbtn');if(b){b.disabled=!ok;b.title=ok?'':'필수 동의 항목에 모두 체크해 주세요'}}
+function agAllSet(on){document.querySelectorAll('.agr').forEach(x=>{if(x.id!=='agKid'||!$('kidBox').hidden)x.checked=on});agSync()}
+function agGrade(g){if(document.querySelector('input[name=age]:checked'))return agSync();const r=document.querySelector(`input[name=age][value="${KID_GR.includes(g)?'u':'o'}"]`);if(r&&g)r.checked=true;agSync()}
 function signupView(msg,v){v=v||{};$('hdr').hidden=true;$('app').innerHTML=`<form class="card login form" onsubmit="signup(event)" autocomplete="on">
   ${LOGO}${seg('su')}
   <label>이름<input id="sname" autocomplete="name" maxlength="20" required value="${esc(v.name||'')}"></label>
   <label>아이디 <span class="muted" style="font-weight:400">영문 소문자·숫자 4~20자</span><input id="sid" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" pattern="[a-z0-9]{4,20}" required value="${esc(v.id||'')}"></label>
   <label>비밀번호 <span class="muted" style="font-weight:400">6자 이상</span><input id="spw" type="password" autocomplete="new-password" minlength="6" required></label>
   <label>비밀번호 확인<input id="spw2" type="password" autocomplete="new-password" minlength="6" required></label>
-  <label>학년<select id="sgr" required><option value="">고르기</option>${GRADES.map(g=>`<option${v.gr===g?' selected':''}>${g}</option>`).join('')}</select></label>
+  <label>학년<select id="sgr" required onchange="agGrade(this.value)"><option value="">고르기</option>${GRADES.map(g=>`<option${v.gr===g?' selected':''}>${g}</option>`).join('')}</select></label>
+  <fieldset class="agree"><legend>약관 동의</legend>
+  <div class="ag-age" role="radiogroup" aria-label="나이"><span>나이</span><label><input type="radio" name="age" value="o" onchange="agSync()"${v.age==='o'?' checked':''}> 만 14세 이상</label><label><input type="radio" name="age" value="u" onchange="agSync()"${v.age==='u'?' checked':''}> 만 14세 미만</label></div>
+  <label class="ag-all"><input type="checkbox" id="agAll" onchange="agAllSet(this.checked)"> <b>아래 내용에 모두 동의해요</b></label>
+  ${agBox('agT','[필수] 이용약관 동의','terms',v.agT)}${agBox('agP','[필수] 개인정보 수집·이용 동의','priv',v.agP)}${agBox('agX','[필수] 개인정보 처리 위탁·국외 이전 동의','trans',v.agX)}
+  <div id="kidBox" class="kid"${v.age==='u'?'':' hidden'}><p>만 14세 미만은 <b>보호자</b>가 함께 확인하고 동의해야 가입할 수 있어요.</p>
+    <label>보호자 이름<input id="gname" autocomplete="off" maxlength="20" value="${esc(v.gname||'')}"></label>
+    <label>보호자 휴대폰 번호<input id="gtel" type="tel" inputmode="tel" autocomplete="off" maxlength="13" placeholder="010-0000-0000" value="${esc(v.gtel||'')}"></label>
+    ${agBox('agKid','[필수] 보호자가 위 내용을 모두 읽고 동의했어요','kid',v.agKid)}</div></fieldset>
   <p class="err" id="lerr" role="alert">${esc(msg||'')}</p>
-  <button class="b" id="lbtn" type="submit">가입하기</button>
-  <p class="muted" style="margin:0;font-size:13px">가입하면 선생님이 확인한 뒤부터 내 기록이 보여요.</p></form>`;
-  setTimeout(()=>{const f=$(v.name?'spw':'sname');f&&f.focus()},0)}
-async function signup(e){e.preventDefault();const v={name:$('sname').value.trim(),id:$('sid').value.trim().toLowerCase(),gr:$('sgr').value},pw=$('spw').value,pw2=$('spw2').value;
+  <button class="b" id="lbtn" type="submit" disabled>가입하기</button>
+  <p class="muted" style="margin:0;font-size:13px">필수 항목에 모두 동의해야 가입할 수 있어요. 가입하면 선생님이 확인한 뒤부터 내 기록이 보여요.</p></form>`;
+  agSync();setTimeout(()=>{const f=$(v.name?'spw':'sname');f&&f.focus()},0)}
+async function signup(e){e.preventDefault();const ck=id=>!!($(id)&&$(id).checked),ag=document.querySelector('input[name=age]:checked');
+  const v={name:$('sname').value.trim(),id:$('sid').value.trim().toLowerCase(),gr:$('sgr').value,age:ag?ag.value:'',agT:ck('agT'),agP:ck('agP'),agX:ck('agX'),agKid:ck('agKid'),gname:($('gname')||{}).value?.trim()||'',gtel:(($('gtel')||{}).value||'').replace(/[^0-9]/g,'')},pw=$('spw').value,pw2=$('spw2').value;
   if(!v.name)return signupView('이름을 써 주세요',v);
   if(!/^[a-z0-9]{4,20}$/.test(v.id))return signupView('아이디는 영문 소문자·숫자 4~20자로 해 주세요',v);
   if(pw.length<6)return signupView('비밀번호는 6자 이상으로 해 주세요',v);
   if(pw!==pw2)return signupView('비밀번호 확인이 달라요',v);
   if(!v.gr)return signupView('학년을 골라 주세요',v);
+  if(!v.age)return signupView('나이(만 14세 이상/미만)를 골라 주세요',v);
+  if(!v.agT||!v.agP||!v.agX)return signupView('필수 동의 항목에 모두 체크해 주세요',v);
+  if(v.age==='u'){if(!v.gname)return signupView('보호자 이름을 써 주세요',v);if(!/^01\d{8,9}$/.test(v.gtel))return signupView('보호자 휴대폰 번호를 바르게 써 주세요',v);if(!v.agKid)return signupView('보호자 동의에 체크해 주세요',v)}
+  const cons={ver:AGREE_VER,at:new Date().toISOString(),age:v.age==='u'?'under14':'14plus',terms:true,privacy:true,transfer:true,...(v.age==='u'?{guardian:{name:v.gname,tel:v.gtel,agreed:true}}:{})};
   const b=$('lbtn');b.disabled=true;b.textContent='가입하는 중…';
-  try{let j=await auth('signup',{email:v.id+DOMAIN,password:pw,data:{name:v.name,grade:v.gr}});
+  try{let j=await auth('signup',{email:v.id+DOMAIN,password:pw,data:{name:v.name,grade:v.gr,consent:cons}});
     if(!j||!j.access_token)j=await auth('token?grant_type=password',{email:v.id+DOMAIN,password:pw});
     setSess(pack(j));try{localStorage.setItem('kong-stu-had','1')}catch(x){}
+    try{const tk=await token();await req(SB_URL+'/rest/v1/consents?on_conflict=uid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({uid:ST.sess.user.id,ver:AGREE_VER,data:cons})})}catch(x){}
     try{await rpc('request_student',{p_name:v.name,p_grade:v.gr})}catch(x){}await load(true)}
   catch(x){signupView(x.status===422&&/already|exists|가입/i.test(x.message)||/already registered/i.test(x.message)?'이미 쓰고 있는 아이디예요. 다른 아이디로 해 주세요':x.message,v)}}
 async function rpc(fn,body){const tk=await token();return req(SB_URL+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:JSON.stringify(body)})}

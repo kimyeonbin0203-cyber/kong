@@ -896,15 +896,20 @@ const SB_STU_DOMAIN='@kong.student';
 async function sbLoadProfiles(){if(SBS.profBusy)return;SBS.profBusy=true;try{let ps;
     try{ps=await sbRest('GET','profiles?select=uid,sid,login,name,role,grade,created_at&role=in.(student,pending)&order=login')}
     catch(e){ps=await sbRest('GET','profiles?select=uid,sid,login,name,role&role=eq.student&order=login')}// grade 칸이 아직 없을 때(가입 SQL 실행 전)
-    SBS.profiles=ps.filter(p=>p.role==='student');SBS.joinReq=ps.filter(p=>p.role==='pending')}
+    SBS.profiles=ps.filter(p=>p.role==='student');SBS.joinReq=ps.filter(p=>p.role==='pending')
+    SBS.consent={};try{(await sbRest('GET','consents?select=uid,ver,data,at')).forEach(c=>SBS.consent[c.uid]=c)}catch(e){}}
   catch(e){SBS.profiles=null;S.acErr='계정 목록을 못 불러왔어요: '+e.message}finally{SBS.profBusy=false}render()}
 // 학생이 직접 가입한 계정 = pending → 선생님이 학생 명단과 연결(승인)하거나 새 학생으로 추가
+// 가입 동의 기록 한 줄 (consents). 만 14세 미만이면 보호자 연락처 → 선생님이 확인 후 승인
+function consLine(uid){const c=(SBS.consent||{})[uid];if(!c)return '<br><span style="font-size:12px;color:#C92A2A">약관 동의 기록 없음</span>';const d=c.data||{},g=d.guardian;
+  const tel=g&&g.tel?String(g.tel).replace(/^(\d{3})(\d{3,4})(\d{4})$/,'$1-$2-$3'):'';
+  return `<br><span style="font-size:12px;color:#21772F">✔ 약관·개인정보 동의 ${esc(String(c.at||'').slice(5,10).replace('-','/'))}</span>${d.age==='under14'?`<br><span style="font-size:12px;color:#8A3B12"><b>만 14세 미만</b> · 보호자 ${esc(g&&g.name||'?')} ${tel?`<a href="tel:${esc(tel)}" style="color:#8A3B12">${esc(tel)}</a>`:''} — 보호자께 동의 확인 후 승인</span>`:''}`}
 function pendingCard(){const ps=SBS.joinReq||[];if(!ps.length)return '';
   const guess=p=>{const s=D.students.find(s=>s.name===p.name&&(!p.grade||!s.grade||s.grade===p.grade))||D.students.find(s=>s.name===p.name);return s?s.id:'__new'};
   return `<div class="card pend-card" style="background:#FFE4D6"><h2 style="color:#8A4320">가입 요청 <span class="badge" style="background:#22202B;color:#fff">${ps.length}</span></h2>
   <p class="muted" style="margin-top:0;font-size:13px;color:#8A4320">학생이 학생 페이지에서 직접 가입했어요. 누구인지 고르고 승인하면 그 학생 기록이 보여요.</p>
   ${ps.map(p=>{const g=guess(p);return `<div class="row" style="background:#fff;border-radius:18px;padding:10px 12px;margin:0 0 8px;gap:8px;align-items:center">
-    <div style="flex:1 1 140px;min-width:0"><b>${esc(p.name||'')}</b> ${p.grade?`<span class="badge">${esc(p.grade)}</span>`:''}<br><span class="muted" style="font-size:12px">아이디 ${esc(p.login||'')}${p.created_at?' · '+esc(String(p.created_at).slice(5,10).replace('-','/'))+' 가입':''}</span></div>
+    <div style="flex:1 1 140px;min-width:0"><b>${esc(p.name||'')}</b> ${p.grade?`<span class="badge">${esc(p.grade)}</span>`:''}<br><span class="muted" style="font-size:12px">아이디 ${esc(p.login||'')}${p.created_at?' · '+esc(String(p.created_at).slice(5,10).replace('-','/'))+' 가입':''}</span>${consLine(p.uid)}</div>
     <select id="pd_${esc(p.uid)}" style="flex:1 1 140px;min-width:0;color:#22202B"><option value="__new"${g==='__new'?' selected':''}>＋ 새 학생으로 추가</option>${D.students.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(s=>`<option value="${s.id}"${g===s.id?' selected':''}>${esc(s.name)}${s.grade?' ('+esc(s.grade)+')':''}${(SBS.profiles||[]).some(x=>x.sid===s.id)?' · 계정 있음':''}</option>`).join('')}</select>
     <button class="b" style="color:#fff" onclick="sbApprove('${esc(p.uid)}',this)">승인</button><button class="x" onclick="sbUnlink('${esc(p.uid)}',this)">거절</button></div>`}).join('')}</div>`}
 async function sbApprove(pu,btn){const p=(SBS.joinReq||[]).find(x=>x.uid===pu);if(!p)return;let sid=$('pd_'+pu).value;btn.disabled=true;btn.textContent='승인 중…';
