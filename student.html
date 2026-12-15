@@ -410,7 +410,16 @@ function classInfo(d){const tt=d.tt||[],t=TDAY(),cls=tt.filter(c=>!c.clinic);
   if(cl)return {today:true,txt:'오늘 클리닉 있는 날'};
   for(let i=1;i<=7;i++){const dd=(t+i)%7,c=cls.filter(c=>c.day===dd).sort((a,b)=>a.start.localeCompare(b.start))[0];if(c)return {today:false,txt:`다음 수업 ${i===1?'내일':'월화수목금토일'[dd]+'요일'} ${c.start}`}}
   return null}
-function todayCard(d){const ci=classInfo(d),w=(d.words||[]).filter(x=>x.lesson).slice(-1)[0],fail=wFail(w),nx=w&&(fail?w.lesson:nextLesson(w.lesson,d.vocab&&d.vocab.units));
+// 단어 기록 정리: 책 이름(예: '뜯어먹는 중학 영단어 1800') 속 숫자는 강 번호가 아님, 끝에 적은 pass/fail은 통과 여부로
+const PASS_RE=/(?:\s+|\s*[·,\/(]\s*)(pass|통과|ok|fail|불통과|미통과|재시험|탈락)\s*\)?\s*$/i;
+function wNorm(w,book){let s=String(w.lesson||'').trim(),pass=String(w.pass||'').trim();const m=s.match(PASS_RE);if(m&&m.index>0){s=s.slice(0,m.index).trim();if(!pass)pass=m[1]}
+  book=String(book||'').trim();let bk='',unit=s;if(book&&s.toLowerCase().startsWith(book.toLowerCase())){bk=s.slice(0,book.length);unit=s.slice(book.length).trim()}
+  return {...w,lesson:s,pass,bk,unit}}
+// 마지막 단어 기록: 범위 없이 'pass'만 적힌 기록이면 그 앞 범위의 재시험 결과로 봄
+function lastWord(d){const bk=d.vocab&&d.vocab.book,ws=(d.words||[]).filter(x=>x.lesson).map(x=>wNorm(x,bk)),last=ws.slice(-1)[0];if(!last)return null;
+  if(/\d/.test(last.unit))return last;const prev=ws.slice(0,-1).reverse().find(x=>/\d/.test(x.unit));return prev?{...prev,date:last.date,pass:last.pass||prev.pass,score:last.score||prev.score}:last}
+function nextWord(w,units){if(!w)return '';if(w.bk){const n=nextLesson(w.unit,units);return n?w.bk+' '+n:''}return nextLesson(w.lesson,units)}
+function todayCard(d){const ci=classInfo(d),w=lastWord(d),fail=wFail(w),nx=w&&(fail?w.lesson:nextWord(w,d.vocab&&d.vocab.units));
   const todo=(d.tasks||[]).filter(t=>!t.done).sort((a,b)=>due(a).localeCompare(due(b))),T=today(),done=w&&w.date===T,guess=w&&!(d.vocab&&parseInt(d.vocab.units))?' (예상)':'';
   const wbox=done?`<div class="td-w"><span class="td-ic">✅</span><div><small>오늘 본 단어</small><b>${esc(w.lesson)}</b>${wScore(w)?`<em>${esc(wScore(w))}</em>`:''}</div></div>
     <div class="td-w td-nx"><span class="td-ic">📖</span><div><small>${fail?'다음 시간에 다시 볼 단어':'다음 시간까지 외울 단어'+guess}</small><b>${esc(nx)}</b></div></div>`
