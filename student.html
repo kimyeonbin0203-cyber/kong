@@ -354,19 +354,19 @@ async function pushInit(){if(PV||ST.pushInit||!PUSH_OK())return;ST.pushInit=1;tr
 async function pushOn(){ST.push='busy';ST.pushMsg='';render();try{const p=await Notification.requestPermission();if(p!=='granted'){ST.push=p==='denied'?'denied':'off';render();return}
   const tk=await token(),key=await req(SB_URL+'/rest/v1/rpc/push_pubkey',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'});if(!key)throw new Error('key');
   const r=await swReady();let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-  await pushSave(s);ST.push='on';ST.pushMsg='알림을 켰어요. 수업 30분 전에 알려줄게요'}
+  await pushSave(s);ST.push='on';ST.pushMsg='알림을 켰어요. 수업 30분 전·클리닉 날에 알려줄게요'}
   catch(e){ST.push=Notification.permission==='denied'?'denied':'off';ST.pushMsg='알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요'}render()}
 async function pushOff(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(s){const ep=s.endpoint;await s.unsubscribe();const tk=await token();
   await req(SB_URL+'/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(ep),{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}})}}catch(e){}ST.push='off';ST.pushMsg='';render()}
 async function pushTest(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(!s)return;
   await req(SB_URL+'/functions/v1/class-remind?test=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});ST.pushMsg='테스트 알림을 보냈어요. 몇 초 안에 와요'}
   catch(e){ST.pushMsg='테스트 알림을 보내지 못했어요'}render()}
-function pushCard(d){if(PV||!(d.tt||[]).some(c=>c.start))return'';
-  if(!PUSH_OK())return IOS&&!STANDALONE?`<div class="card pushc"><b>🔔 수업 30분 전 알림</b><p>아이폰은 Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 누르고, 홈 화면 아이콘으로 열면 알림을 켤 수 있어요.</p></div>`:'';
+function pushCard(d){if(PV||!(d.tt||[]).some(c=>c.start||c.clinic))return'';
+  if(!PUSH_OK())return IOS&&!STANDALONE?`<div class="card pushc"><b>🔔 수업 알림</b><p>아이폰은 Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 누르고, 홈 화면 아이콘으로 열면 알림을 켤 수 있어요.</p></div>`:'';
   const st=ST.push||'off',msg=ST.pushMsg?`<p class="pm" role="status">${esc(ST.pushMsg)}</p>`:'';
-  if(st==='on')return `<div class="card pushc on"><div class="pr"><span>🔔 수업 30분 전 알림 켜짐</span><span class="pbs"><button type="button" class="pb2" onclick="pushTest()">테스트</button><button type="button" class="pb2" onclick="pushOff()">끄기</button></span></div>${msg}</div>`;
-  if(st==='denied')return `<div class="card pushc"><b>🔔 알림이 꺼져 있어요</b><p>휴대폰 설정에서 이 앱(또는 브라우저)의 알림을 <b>허용</b>으로 바꾸면 수업 30분 전에 알려줘요.</p></div>`;
-  return `<div class="card pushc"><div class="pr"><span><b>🔔 수업 30분 전 알림</b><small>지각하지 않게 미리 알려줄게요</small></span><button type="button" class="pb" onclick="pushOn()"${st==='busy'?' disabled':''}>${st==='busy'?'켜는 중…':'알림 켜기'}</button></div>${msg}</div>`}
+  if(st==='on')return `<div class="card pushc on"><div class="pr"><span>🔔 수업 알림 켜짐</span><span class="pbs"><button type="button" class="pb2" onclick="pushTest()">테스트</button><button type="button" class="pb2" onclick="pushOff()">끄기</button></span></div>${msg}</div>`;
+  if(st==='denied')return `<div class="card pushc"><b>🔔 알림이 꺼져 있어요</b><p>휴대폰 설정에서 이 앱(또는 브라우저)의 알림을 <b>허용</b>으로 바꾸면 수업 30분 전·클리닉 날에 알려줘요.</p></div>`;
+  return `<div class="card pushc"><div class="pr"><span><b>🔔 수업 알림</b><small>수업 30분 전, 클리닉 날에 미리 알려줄게요</small></span><button type="button" class="pb" onclick="pushOn()"${st==='busy'?' disabled':''}>${st==='busy'?'켜는 중…':'알림 켜기'}</button></div>${msg}</div>`}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
   const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
