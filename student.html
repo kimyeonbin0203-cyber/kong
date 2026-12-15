@@ -553,8 +553,8 @@ function attView(d){const m=ST.calM,[y,mo]=m.split('-').map(Number),first=new Da
 function toast(msg,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}
   t.textContent=msg;t.className=err?'err':'';void t.offsetWidth;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.min(6000,Math.max(err?3500:2200,msg.length*70)))}
 const koErr=m=>{m=String(m||'');return /fetch|network|load failed/i.test(m)?'인터넷 연결을 확인하고 다시 해 주세요':/[가-힣]/.test(m)?m:'잠깐 문제가 생겼어요. 잠시 뒤 다시 해 주세요'};
-async function refreshBtn(b){if(b){b.disabled=true;b.textContent='불러오는 중…'}const t0=ST.loadedAt;await load();
-  if(ST.loadedAt!==t0)toast('새로 불러왔어요 ✔');else{toast('불러오지 못했어요. 인터넷을 확인해 주세요',1);render()}}
+async function refreshBtn(b){window.haptic&&haptic();if(b){b.disabled=true;b.textContent='불러오는 중…'}const t0=ST.loadedAt;await load();
+  if(ST.loadedAt!==t0){toast('새로 불러왔어요 ✔');window.haptic&&haptic()}else{toast('불러오지 못했어요. 인터넷을 확인해 주세요',1);render()}}
 // 달력 날짜 누르면 그날 기록
 function calDay(ds,cell){const d=eff()||{},at=(d.attendance||[]).filter(a=>a.date===ds),nm={present:'출석',late:'지각',absent:'결석'},S=[];
   const sec=(c,t,l)=>l.length?S.push(`<div class="ds ${c}"><b>${t}</b>${l.map(x=>`<p>${x}</p>`).join('')}</div>`):0;
@@ -721,14 +721,19 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
 
 // 아래로 당겨 새로고침 (휴대폰): 맨 위에서 70px 넘게 당기면 저장 끝난 뒤 다시 불러옴
 (function(){let y0=null,d=0,on=false,el=null;const TH=70;
+  // 진동: 안드로이드는 vibrate, 아이폰(사파리 17.4+)은 숨긴 스위치 체크박스를 눌러 기본 햅틱을 냄
+  const haptic=window.haptic=()=>{try{if(navigator.vibrate&&navigator.vibrate(12))return}catch(e){}
+    try{let l=document.getElementById('hapL');if(!l){l=document.createElement('label');l.id='hapL';l.setAttribute('aria-hidden','true');l.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+      l.innerHTML='<input type="checkbox" switch tabindex="-1">';document.body.appendChild(l)}l.click()}catch(e){}};
+  let buzzed=false;
   const box=()=>{if(!el){el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↻</span>';document.body.appendChild(el)}return el};
   const inScroll=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement){if(n.scrollTop>0)return true;if(n.matches&&n.matches('input,textarea,select,[contenteditable],.modal,dialog'))return true}return false};
   const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px) rotate(${Math.min(k,160)*2.25}deg)`};
   const hide=()=>{if(!el)return;el.classList.add('go');el.classList.remove('spin');el.style.opacity=0;el.style.transform='translateY(-60px)'};
-  addEventListener('touchstart',e=>{d=0;y0=(!on&&e.touches.length===1&&scrollY<=0&&!inScroll(e.target))?e.touches[0].clientY:null},{passive:true});
-  addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){hide();return}show(d)},{passive:true});
+  addEventListener('touchstart',e=>{d=0;buzzed=false;y0=(!on&&e.touches.length===1&&scrollY<=0&&!inScroll(e.target))?e.touches[0].clientY:null},{passive:true});
+  addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){hide();return}show(d);if(d>=TH&&!buzzed){buzzed=true;haptic()}else if(d<TH)buzzed=false},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(d<TH||scrollY>0)return hide();
-    on=true;const b=box();b.classList.add('go','spin');b.style.opacity=1;b.style.transform=`translateY(26px) rotate(${Math.min(d,160)*2.25}deg)`;
+    on=true;haptic();const b=box();b.classList.add('go','spin');b.style.opacity=1;b.style.transform=`translateY(26px) rotate(${Math.min(d,160)*2.25}deg)`;
     try{await (window.ptrGo?window.ptrGo():0)}catch(e){}location.reload()});
 })();
 </script>
