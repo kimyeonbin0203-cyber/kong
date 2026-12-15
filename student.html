@@ -91,6 +91,9 @@ body.mini #mbar{transform:none;pointer-events:auto}
 .hb-t{height:10px;background:#FCEDE9;border-radius:99px;overflow:hidden;min-width:30px}.hb-t i{display:block;height:100%;border-radius:99px}
 .hb-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.hb-v small{color:var(--muted);font-weight:400;margin-left:4px;font-size:11.5px}
 .sub{margin:-2px 0 6px}
+.pvb{background:#FCE1DE;color:#8E3B38;padding:10px 12px 10px 16px;font-size:13.5px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pvb button{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#243233;color:#FFFFFF;font:inherit;font-size:13.5px;font-weight:700;padding:9px 14px;min-height:40px;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+.pvb button:active{transform:scale(.96)}
 [data-go]{cursor:pointer;position:relative;transition:transform .12s,filter .12s;-webkit-tap-highlight-color:transparent}
 [data-go]:active{transform:scale(.975);filter:brightness(.96)}[data-go]:focus-visible{outline:3px solid #E8817E;outline-offset:2px}
 .tile[data-go]::after{content:'›';position:absolute;top:12px;right:16px;font-size:20px;font-weight:700;color:currentColor;opacity:.35}
@@ -363,6 +366,8 @@ async function load(first){if(first)msgView('불러오는 중…');
     ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.marks={};(mk||[]).forEach(r=>ST.marks[r.hid]=r.wrong||[]);ST.loadedAt=Date.now();markNew();render();pushInit()}
   catch(e){if(e.status===401&&!ST.sess)return loginView('다시 로그인해 주세요');
     if(first||!ST.data)msgView('기록을 불러오지 못했어요',esc(e.message),'<button class="b" onclick="load(true)" style="margin-bottom:8px">다시 시도</button><button class="b g" onclick="logout()">로그아웃</button>')}}
+// 미리보기 끝내고 선생님 앱으로: 새 창으로 열렸으면 닫고, 안 닫히면 선생님 앱 학생 탭으로 이동
+function pvBack(){try{if(window.opener&&!window.opener.closed){window.close();return}}catch(e){}location.href='./#t=students'}
 function go(k){ST.tab=k;ST.msg='';render();window.scrollTo(0,0)}
 // 요약 화면 카드를 누르면 그 탭으로 (안의 버튼·체크는 그대로 동작)
 function goTap(e){const g=e.target.closest('[data-go]');if(!g||e.target.closest('button,a,summary,input,label,select,textarea')&&!e.target.closest('button,a,summary,input,label,select,textarea').matches('[data-go]'))return;
@@ -406,7 +411,7 @@ function render(){const d=eff(),pr=ST.prof;$('hdr').hidden=false;
   let body;if(ST.tab==='me')body=meView();else if(!d)body=`<div class="card"><div class="empty"><b>📭</b>아직 선생님이 기록을 올리지 않았어요.<br>조금 뒤에 다시 들어와 주세요.</div></div>`;
   else body=({sum:sumView,att:attView,hw:hwView,sc:scView,an:anView,gr:grView}[ST.tab]||sumView)(d);
   if(!PV&&d&&navigator.setAppBadge){const n=pend(d).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
-  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE9C7;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card" style="background:#FCE1DE;color:#8E3B38;padding:12px 16px;font-size:13.5px"><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="load()">↻ 새로고침</button>`}
+  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE9C7;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card pvb"><span><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</span><button type="button" onclick="pvBack()">← 선생님 화면</button></div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="load()">↻ 새로고침</button>`}
 // 맨 위 한 줄: 지금 이 학생에게 제일 중요한 것 (밀린 숙제 > 오늘 할 숙제 > 개근 > 약한 유형 > 기본)
 function headline(d,n){if(!d)return `${n}의 공부 기록`;const m=today().slice(0,7),s=(d.stats||{})[m]||{},p=pend(d),late=p.filter(t=>due(t)<today()).length;
   const nw=(d.tasks||[]).filter(t=>!t.done&&isNew(t)).length;if(nw)return `${n}, 새 숙제 ${nw}개 나왔어`;
