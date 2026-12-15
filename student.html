@@ -195,6 +195,11 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .empty b{display:block;font-size:28px;margin-bottom:4px}
 details summary{cursor:pointer;font-weight:600;padding:4px 0}
 .upd{font-size:12px;color:var(--muted);text-align:center;margin:16px 0 0}
+#toast{position:fixed;left:50%;width:max-content;box-sizing:border-box;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:10000;max-width:min(92vw,420px);transform:translate(-50%,-140%);opacity:0;background:#243233;color:#FFF8EE;border-radius:16px;padding:12px 18px;font-size:14px;font-weight:600;line-height:1.45;box-shadow:0 8px 24px rgba(36,50,51,.25);transition:transform .25s ease,opacity .25s ease;pointer-events:none;text-align:center;white-space:pre-line}
+#toast.on{transform:translate(-50%,0);opacity:1}#toast.err{background:#8E3B38;color:#FFFFFF}
+.calh button:active,.ib:active,.link:active,.fold:active,.pushc button.pb:active,.pushc button.pb2:active,.rf:active,.cal .c.tap:active,.chip-w.tap:active{transform:scale(.94);filter:brightness(.95)}
+.cal .c.tap{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .1s}.chip-w.tap{cursor:pointer;border:0;font:inherit}
+li .t.tap{cursor:pointer}
 .rf{display:block;margin:8px auto 0;background:#FFFFFF;border:none;box-shadow:0 1px 0 var(--line);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;min-height:40px}
 @media(max-width:360px){.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.card{padding:14px 16px;border-radius:22px}.tile{padding:14px;border-radius:22px}.tile.w2 b{font-size:34px}.tile b{font-size:26px}.ring{width:70px;height:70px}.tabs{padding:0 4px;left:6px;right:6px}.tabs button{padding:10px 0;font-size:12.5px;letter-spacing:-.02em}.hi h1{font-size:22px}}
 @media(min-width:600px){.card{padding:22px 24px}}
@@ -415,7 +420,7 @@ function render(){const d=eff(),pr=ST.prof;$('hdr').hidden=false;
   let body;if(ST.tab==='me')body=meView();else if(!d)body=`<div class="card"><div class="empty"><b>📭</b>아직 선생님이 기록을 올리지 않았어요.<br>조금 뒤에 다시 들어와 주세요.</div></div>`;
   else body=({sum:sumView,att:attView,hw:hwView,sc:scView,an:anView,gr:grView}[ST.tab]||sumView)(d);
   if(!PV&&d&&navigator.setAppBadge){const n=pend(d).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
-  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE9C7;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card pvb"><span><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</span><button type="button" onclick="pvBack()">← 선생님 화면</button></div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="load()">↻ 새로고침</button>`}
+  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE9C7;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card pvb"><span><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</span><button type="button" onclick="pvBack()">← 선생님 화면</button></div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="refreshBtn(this)">↻ 새로고침</button>`}
 // 맨 위 한 줄: 지금 이 학생에게 제일 중요한 것 (밀린 숙제 > 오늘 할 숙제 > 개근 > 약한 유형 > 기본)
 function headline(d,n){if(!d)return `${n}의 공부 기록`;const m=today().slice(0,7),s=(d.stats||{})[m]||{},p=pend(d),late=p.filter(t=>due(t)<today()).length;
   const nw=(d.tasks||[]).filter(t=>!t.done&&isNew(t)).length;if(nw)return `${n}, 새 숙제 ${nw}개 나왔어`;
@@ -487,16 +492,16 @@ function pushAsk(){if(document.getElementById('pushAsk'))return;const el=documen
   <button type="button" class="pa-y" onclick="pushAskGo(1)">알림 받기</button><button type="button" class="pa-n" onclick="pushAskGo(0)">나중에</button></div>`;
   document.body.appendChild(el);setTimeout(()=>{const b=el.querySelector('.pa-y');b&&b.focus()},50)}
 function pushAskGo(y){const el=document.getElementById('pushAsk');if(el)el.remove();if(y)pushOn();else{try{localStorage.setItem(PUSH_LATER,String(Date.now()))}catch(e){}}}
-async function pushOn(quiet){ST.push='busy';ST.pushMsg='';render();try{const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(p!=='granted'){ST.push=p==='denied'?'denied':'off';render();return}
+async function pushOn(quiet){ST.push='busy';ST.pushMsg='';render();try{const p=Notification.permission==='granted'?'granted':await Notification.requestPermission();if(p!=='granted'){ST.push=p==='denied'?'denied':'off';render();if(!quiet)toast(p==='denied'?'알림이 막혀 있어요. 휴대폰 설정에서 허용해 주세요':'알림을 허용해야 켜져요',1);return}
   const tk=await token(),key=await req(SB_URL+'/rest/v1/rpc/push_pubkey',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{}'});if(!key)throw new Error('key');
   const r=await swReady();let s=await r.pushManager.getSubscription();if(!s)s=await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(key)});
-  await pushSave(s);ST.push='on';ST.pushMsg=quiet?'':'알림을 켰어요. 숙제 등록·수업 전날·수업 30분 전·클리닉 날에 알려줄게요'}
-  catch(e){ST.push=Notification.permission==='denied'?'denied':'off';ST.pushMsg=quiet?'':'알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요'}render()}
+  await pushSave(s);ST.push='on';ST.pushMsg='';if(!quiet)toast('알림을 켰어요 🔔\n숙제 등록·수업 전날·30분 전·클리닉 날에 알려줄게요')}
+  catch(e){ST.push=Notification.permission==='denied'?'denied':'off';ST.pushMsg='';if(!quiet)toast('알림을 켜지 못했어요. 잠시 뒤 다시 눌러 주세요',1)}render()}
 async function pushOff(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(s){const ep=s.endpoint;await s.unsubscribe();const tk=await token();
-  await req(SB_URL+'/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(ep),{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}})}}catch(e){}ST.push='off';ST.pushMsg='';render()}
-async function pushTest(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(!s)return;
-  await req(SB_URL+'/functions/v1/class-remind?test=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});ST.pushMsg='테스트 알림을 보냈어요. 몇 초 안에 와요'}
-  catch(e){ST.pushMsg='테스트 알림을 보내지 못했어요'}render()}
+  await req(SB_URL+'/rest/v1/push_subs?endpoint=eq.'+encodeURIComponent(ep),{method:'DELETE',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk}})}}catch(e){}ST.push='off';ST.pushMsg='';render();toast('알림을 껐어요')}
+async function pushTest(){try{const r=await swReady(),s=await r.pushManager.getSubscription();if(!s){ST.push='off';render();return toast('알림 연결이 풀렸어요. 알림 켜기를 다시 눌러 주세요',1)}
+  await req(SB_URL+'/functions/v1/class-remind?test=1',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({endpoint:s.endpoint})});toast('테스트 알림을 보냈어요. 몇 초 안에 와요')}
+  catch(e){toast('테스트 알림을 보내지 못했어요',1)}render()}
 function pushCard(d){if(PV)return'';
   if(!PUSH_OK())return IOS&&!STANDALONE?`<div class="card pushc"><b>🔔 수업 알림</b><p>아이폰은 Safari 아래 공유 버튼 → <b>홈 화면에 추가</b>를 누르고, 홈 화면 아이콘으로 열면 알림을 켤 수 있어요.</p></div>`:'';
   const st=ST.push||'off',msg=ST.pushMsg?`<p class="pm" role="status">${esc(ST.pushMsg)}</p>`:'';
@@ -517,7 +522,7 @@ function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scor
     ${wk.map(t=>bar(t.type,t.correct,t.total)).join('')}<button class="link" onclick="ST.anOpen=1;go('an')">자세히 보기 →</button></div>`:''}
   ${d.plan&&d.plan.plan&&d.plan.plan.length?`<div class="card" data-go="an" role="link" tabindex="0" onclick="goTap(event)" aria-label="분석 보기"><h2>다음 2주 학습계획</h2>${planHtml(d.plan)}</div>`:''}
   ${lc?`<div class="card dark"><h2 style="font-size:13px;font-weight:400;color:#EBCBC7;margin-bottom:6px">선생님 한마디 · ${+lc.slice(5)}월</h2><p class="cm">${esc(d.comments[lc])}</p>${cms.length>1?`<details style="margin-top:10px"><summary style="cursor:pointer;color:#EBCBC7;font-size:13px">지난 코멘트 ${cms.length-1}개</summary>${cms.slice(1).map(k=>`<h3 style="font-size:13px;color:#EBCBC7;margin:12px 0 4px">${k.slice(0,4)}년 ${+k.slice(5)}월</h3><p class="cm">${esc(d.comments[k])}</p>`).join('')}</details>`:''}</div>`:''}`}
-function planHtml(p){return `<div class="plan">${p.diag?`<p>${esc(p.diag)}</p>`:''}${(p.weak||[]).length?`<p><b>집중할 유형</b> ${p.weak.map(t=>`<span class="badge chip-w">${esc(t.type)} ${t.r}%</span>`).join('')}</p>`:''}
+function planHtml(p){return `<div class="plan">${p.diag?`<p>${esc(p.diag)}</p>`:''}${(p.weak||[]).length?`<p><b>집중할 유형</b> ${p.weak.map((t,i)=>`<button type="button" class="badge chip-w tap" onclick="weakTip(${i})">${esc(t.type)} ${t.r}%</button>`).join('')}</p>`:''}
   <ul class="ls">${(p.plan||[]).map(x=>`<li><span class="t"><b>${esc(x.type)}</b> · 주 ${x.freq}회 · ${x.n}문제 <span class="muted">(난이도 ${esc(x.step)})</span><br><span class="muted">${esc(x.tip||'')}</span></span></li>`).join('')}</ul></div>`}
 
 // 출결 (월 달력, 일요일 시작)
@@ -526,7 +531,7 @@ function attView(d){const m=ST.calM,[y,mo]=m.split('-').map(Number),first=new Da
   const mk={present:'○',late:'△',absent:'×'},s=(d.stats||{})[m]||{},td=today(),cells=[];
   for(let i=0;i<first;i++)cells.push('<div class="c e"></div>');
   for(let k=1;k<=n;k++){const ds=`${m}-${String(k).padStart(2,'0')}`,o=by[ds]||{};
-    cells.push(`<div class="c${ds===td?' td':''}"><span class="n">${k}</span>${o.reg?`<span class="m ${o.reg}">${mk[o.reg]||''}</span>`:''}${o.cl?`<span class="cl" title="클리닉">${o.cl.status==='absent'?'클×':'클'}</span>`:''}</div>`)}
+    cells.push(`<div class="c tap${ds===td?' td':''}" role="button" tabindex="0" aria-label="${md(ds)} 기록 보기" onclick="calDay('${ds}')"><span class="n">${k}</span>${o.reg?`<span class="m ${o.reg}">${mk[o.reg]||''}</span>`:''}${o.cl?`<span class="cl" title="클리닉">${o.cl.status==='absent'?'클×':'클'}</span>`:''}</div>`)}
   const cl=(d.attendance||[]).filter(a=>a.clinic&&a.date.startsWith(m)&&a.status!=='absent');
   return `<div class="card"><div class="calh"><button onclick="moveM(-1)" aria-label="이전 달">◀</button><b>${y}년 ${mo}월</b><button onclick="moveM(1)" aria-label="다음 달">▶</button></div>
   <div class="cal">${DAYS.map(x=>`<div class="w">${x}</div>`).join('')}${cells.join('')}</div>
@@ -534,13 +539,29 @@ function attView(d){const m=ST.calM,[y,mo]=m.split('-').map(Number),first=new Da
   <div class="card"><h2>${mo}월 출결</h2><div class="stats"><div class="stat"><span>출석률</span>${attStat(s)}</div>
   <div class="stat"><span style="white-space:nowrap;letter-spacing:-.03em">출석·지각·결석</span><b style="font-size:19px">${s.p||0}·${s.l||0}·${s.a||0}</b></div><div class="stat"><span>클리닉</span><b>${cl.length}회</b></div></div>
   ${cl.some(c=>c.did)?`<h3>클리닉에서 한 것</h3><ul class="ls">${cl.filter(c=>c.did).map(c=>`<li><span class="d">${md(c.date)}</span><span class="t">${esc(c.did)}</span></li>`).join('')}</ul>`:''}</div>`}
+// 위에 잠깐 뜨는 알림 (완료·오류·정보)
+function toast(msg,err){let t=document.getElementById('toast');if(!t){t=document.createElement('div');t.id='toast';t.setAttribute('role','status');document.body.appendChild(t)}
+  t.textContent=msg;t.className=err?'err':'';void t.offsetWidth;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),Math.min(6000,Math.max(err?3500:2200,msg.length*70)))}
+const koErr=m=>{m=String(m||'');return /fetch|network|load failed/i.test(m)?'인터넷 연결을 확인하고 다시 해 주세요':/[가-힣]/.test(m)?m:'잠깐 문제가 생겼어요. 잠시 뒤 다시 해 주세요'};
+async function refreshBtn(b){if(b){b.disabled=true;b.textContent='불러오는 중…'}const t0=ST.loadedAt;await load();
+  if(ST.loadedAt!==t0)toast('새로 불러왔어요 ✔');else{toast('불러오지 못했어요. 인터넷을 확인해 주세요',1);render()}}
+// 달력 날짜 누르면 그날 기록
+function calDay(ds){const d=eff()||{},at=(d.attendance||[]).filter(a=>a.date===ds),L=[],nm={present:'출석',late:'지각',absent:'결석'};
+  at.forEach(a=>L.push((a.clinic?'클리닉 ':'수업 ')+(nm[a.status]||a.status||'')));
+  (d.lessons||[]).filter(l=>l.date===ds).forEach(l=>{if(l.text)L.push('진도: '+l.text);if(l.hw)L.push('숙제: '+l.hw)});
+  (d.tasks||[]).filter(t=>t.date===ds).forEach(t=>L.push('받은 숙제: '+t.title+(t.done?' ✓':'')));
+  (d.words||[]).filter(w=>w.date===ds).forEach(w=>L.push('단어시험'+(w.score!=null&&w.score!==''?' '+w.score:'')));
+  (d.clinics||[]).filter(c=>c.date===ds&&c.did).forEach(c=>L.push('클리닉에서: '+c.did));
+  toast(md(ds)+(L.length?'\n'+L.join('\n'):' · 기록 없음'))}
+function weakTip(i){const p=(eff()||{}).plan||{},w=(p.weak||[])[i];if(!w)return;const x=(p.plan||[]).find(q=>q.type===w.type);
+  toast(`${w.type} 정답률 ${w.r}%`+(x?`\n주 ${x.freq}회 · ${x.n}문제${x.tip?'\n'+x.tip:''}`:''))}
 function moveM(k){let[y,m]=ST.calM.split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}ST.calM=`${y}-${String(m).padStart(2,'0')}`;render()}
 
 // 숙제
 const NEWB='<span class="nw">NEW</span>';
 const ckBtn=t=>t.id&&!PV?`<button type="button" class="ck${t.done?' on':''}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료로 체크'}" onclick="tick('${esc(t.id)}')">${t.done?'✓':''}</button>`
   :`<span class="ck${t.done?' on':''}" aria-label="${t.done?'완료':'미완료'}">${t.done?'✓':''}</span>`;
-function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
+function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t${t.id&&!PV?' tap':''}"${t.id&&!PV?` onclick="tick('${esc(t.id)}')"`:''}>${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
 // ── 받은 문제지: 선생님이 올린 파일 열기 + 직접 채점(틀린 번호 누르기) → student_marks → 선생님 앱이 채점 기록으로 넣음 ──
 const srcKey=q=>String(q.src||'').replace(/\s*(\d+|서답\s*\d+)번$/,'').replace(/\s*\(=.*$/,'').trim();
 // 채점 통계: 학생이 채점한 것(선생님 반영 전 포함)으로 바로 계산. 문항표(it) 있는 자료만 유형·지문을 앎
@@ -554,15 +575,15 @@ function grStats(l){const g=l.filter(h=>h.g);if(!g.length)return '';const qs=[];
   const top=ty.filter(o=>o.c<o.t&&o.k!=='기타').sort((a,b)=>(b.t-b.c)-(a.t-a.c)||a.c/a.t-b.c/b.t).slice(0,3);
   const src=grp(qs,srcKey).sort((a,b)=>a.c/a.t-b.c/b.t||b.t-a.t);const op=!!ST.grSrcAll,srcL=op?src:src.slice(0,8);
   // 막대를 누르면 그 유형·지문 문제를 자료별로 펼쳐 보여줌(✗ 틀림 / ✓ 맞음)
-  const pick=(k,i,o,arr)=>{const id=k+i,on=ST.grSel===id,by={};arr.forEach(q=>{const g=by[q.date+'|'+q.doc]=by[q.date+'|'+q.doc]||{date:q.date,doc:q.doc,l:[]};g.l.push(q)});
+  const pick=(k,i,o,arr)=>{const id=k+':'+o.k,on=ST.grSel===id,by={};arr.forEach(q=>{const g=by[q.date+'|'+q.doc]=by[q.date+'|'+q.doc]||{date:q.date,doc:q.doc,l:[]};g.l.push(q)});
     const det=on?`<div class="gq">${Object.values(by).sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(g=>`<p><b>${md(g.date)}</b> ${esc(g.doc)}</p><div style="margin:0 0 8px">${g.l.map(q=>`<span class="n ${q.ok?'o':'x'}">${q.ok?'✓':'✗'} ${esc(q.no)}${k==='s'?` <small style="font-weight:400">${esc(q.type)}</small>`:''}</span>`).join('')}</div>`).join('')}${k==='t'?(()=>{const ss=[...new Set(arr.filter(q=>!q.ok&&q.src).map(srcKey))];return ss.length?`<p class="muted" style="font-size:12px;margin:2px 0 0">틀린 지문: ${ss.map(esc).join(', ')}</p>`:''})():''}</div>`:'';
-    return `<button type="button" class="hbx${on?' on':''}" aria-expanded="${on}" onclick="ST.grSel=ST.grSel==='${id}'?'':'${id}';render()">${bar(o.k,o.c,o.t)}</button>${det}`};
+    return `<button type="button" class="hbx${on?' on':''}" aria-expanded="${on}" data-id="${esc(id)}" onclick="ST.grSel=ST.grSel===this.dataset.id?'':this.dataset.id;render()">${bar(o.k,o.c,o.t)}</button>${det}`};
   const wr=qs.filter(q=>!q.ok).sort((a,b)=>String(b.date).localeCompare(String(a.date))||(parseInt(a.no)||0)-(parseInt(b.no)||0));
   return `<div class="card"><h2>틀린 문제 통계</h2><p class="muted" style="margin:-4px 0 10px">채점한 ${qs.length?g.length-noIt:0}개 · ${N}문항 중 ${C}개 맞음 (${pct(C,N)}%) · 틀린 ${W}개</p>
-  ${top.length?`<p style="margin:0 0 8px"><b style="color:#B4534F">자주 틀리는 유형</b><br>${top.map(o=>`<button type="button" class="badge chip-w tch" onclick="ST.grSel='t${ty.indexOf(o)}';render();setTimeout(()=>{const e=document.querySelector('.hbx.on');e&&e.scrollIntoView({behavior:'smooth',block:'center'})},30)">${esc(o.k)} ${o.t-o.c}개 틀림 <small>(${o.c}/${o.t})</small> ›</button>`).join('')}</p>`:`<p style="margin:0 0 8px">틀린 게 없어요 👍</p>`}
+  ${top.length?`<p style="margin:0 0 8px"><b style="color:#B4534F">자주 틀리는 유형</b><br>${top.map(o=>`<button type="button" class="badge chip-w tch" data-id="${esc('t:'+o.k)}" onclick="ST.grSel=this.dataset.id;render();setTimeout(()=>{const e=document.querySelector('.hbx.on');e&&e.scrollIntoView({behavior:'smooth',block:'center'})},30)">${esc(o.k)} ${o.t-o.c}개 틀림 <small>(${o.c}/${o.t})</small> ›</button>`).join('')}</p>`:`<p style="margin:0 0 8px">틀린 게 없어요 👍</p>`}
   <h3>유형별 정답률 <span class="muted" style="font-weight:400">눌러서 문제 보기</span></h3>${ty.map((o,i)=>pick('t',i,o,qs.filter(q=>q.type===o.k))).join('')}
   ${src.length?`<h3>지문(출처)별 정답률</h3>${srcL.map((o,i)=>{const sq=qs.filter(q=>srcKey(q)===o.k),tw=grp(sq,q=>q.type).filter(x=>x.c<x.t);
-    return pick('s',i,o,sq)+(tw.length&&ST.grSel!=='s'+i?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.t-x.c}개 틀림</span>`).join('')}</div>`:'')}).join('')}
+    return pick('s',i,o,sq)+(tw.length&&ST.grSel!=='s:'+o.k?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.t-x.c}개 틀림</span>`).join('')}</div>`:'')}).join('')}
     ${src.length>8?`<button class="b g" style="margin-top:6px" onclick="ST.grSrcAll=!ST.grSrcAll;render()">${op?'접기 ▲':`지문 더 보기 (${src.length-8}개) ▼`}</button>`:''}`:''}
   ${wr.length?`<details style="margin-top:10px"><summary style="cursor:pointer;font-weight:600;font-size:14px">틀린 문제 목록 ${wr.length}개</summary><ul class="ls">${wr.slice(0,60).map(q=>`<li><span class="d">${md(q.date)}</span><span class="t">${esc(q.no)}번 <span class="badge chip-w">${esc(q.type)}</span>${q.src?`<br><span class="muted">${esc(q.src)}</span>`:''}<br><span class="muted" style="font-size:12px">${esc(q.doc)}</span></span></li>`).join('')}</ul></details>`:''}
   ${note}</div>`}
@@ -593,8 +614,8 @@ function grTog(no){const g=ST.gr;if(!g)return;g.w=(g.w.includes(no)?g.w.filter(x
 async function grSave(){const g=ST.gr;if(!g||g.busy||PV)return;g.busy=1;render();
   try{const tk=await token();await req(SB_URL+'/rest/v1/student_marks?on_conflict=sid,hid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
       body:JSON.stringify({sid:ST.prof.sid,hid:g.id,wrong:g.w,at:new Date().toISOString()})});
-    (ST.marks=ST.marks||{})[g.id]=g.w;ST.gr=null;ST.hoErr='';render()}
-  catch(e){g.busy=0;ST.hoErr='채점을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';render()}}
+    (ST.marks=ST.marks||{})[g.id]=g.w;ST.gr=null;ST.hoErr='';render();toast(g.w.length?`채점 저장했어요 ✔ 틀린 ${g.w.length}개`:'채점 저장했어요 ✔ 다 맞았어요!')}
+  catch(e){g.busy=0;ST.hoErr='채점을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';render();toast(ST.hoErr,1)}}
 async function hoOpen(id){const h=(eff().gr||[]).find(x=>x.id===id);if(!h||!h.f)return;const w=PV?null:window.open('','_blank');
   try{const tk=await token();const j=await req(SB_URL+'/storage/v1/object/sign/ho/'+h.f,{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'},body:'{"expiresIn":3600}'});
     if(!j||!j.signedURL)throw new Error('no url');const u=SB_URL+'/storage/v1'+j.signedURL;if(w)w.location=u;else location.href=u}
@@ -657,12 +678,12 @@ function meView(){const pr=ST.prof||{};if(PV)return `<div class="card"><h2>내 �
   <p class="err" id="perr" role="alert"></p><p class="ok" id="pok" role="status">${esc(ST.msg)}</p>
   <button class="b" id="pbtn" type="submit">비밀번호 바꾸기</button></form>
   <div class="card"><button class="b g" onclick="logout()">로그아웃</button></div>`}
-async function changePw(e){e.preventDefault();const p0=$('p0').value,p1=$('p1').value,p2=$('p2').value,er=t=>{$('perr').textContent=t;$('pok').textContent=''};
+async function changePw(e){e.preventDefault();const p0=$('p0').value,p1=$('p1').value,p2=$('p2').value,er=t=>{$('perr').textContent=t;$('pok').textContent='';toast(t,1)};
   if(p1.length<6)return er('새 비밀번호는 6자 이상으로 해 주세요');if(p1!==p2)return er('새 비밀번호 두 칸이 달라요');if(p0===p1)return er('지금 비밀번호와 다른 비밀번호를 써 주세요');
   const b=$('pbtn');b.disabled=true;b.textContent='바꾸는 중…';
-  try{let s;try{s=pack(await auth('token?grant_type=password',{email:ST.sess.user.email,password:p0}))}catch(x){throw new Error(x.status===400?'지금 비밀번호가 맞지 않아요':x.message)}
-    setSess(s);await auth('user',{password:p1},s.access_token,'PUT');ST.msg='비밀번호를 바꿨어요 ✔';render()}
-  catch(x){er(x.message);b.disabled=false;b.textContent='비밀번호 바꾸기'}}
+  try{let s;try{s=pack(await auth('token?grant_type=password',{email:ST.sess.user.email,password:p0}))}catch(x){throw new Error(x.status===400?'지금 비밀번호가 맞지 않아요':koErr(x.message))}
+    setSess(s);await auth('user',{password:p1},s.access_token,'PUT');ST.msg='비밀번호를 바꿨어요 ✔';render();toast('비밀번호를 바꿨어요 ✔')}
+  catch(x){er(koErr(x.message));b.disabled=false;b.textContent='비밀번호 바꾸기'}}
 
 // 아래로 스크롤 → 접기(body.mini), 위로·맨 위·접힌 메뉴 누르기 → 펼치기
 (function(){let y0=scrollY,acc=0;const set=on=>document.body.classList.toggle('mini',!!on&&!$('hdr').hidden);
