@@ -766,7 +766,23 @@ async function sbStart(){sbGate(null);MODE='connecting';render();setSync('connec
   catch(e){if(e.status===401&&!SBS.sess)return sbGate('login','다시 로그인해 주세요');MODE='local';setSync('offline');render();
     sbGate('error',(e.net?'인터넷 연결을 확인해 주세요':'저장소를 불러오지 못했어요: '+e.message));return}
   sbLoadSV();clearInterval(SBS.pollT);SBS.pollT=setInterval(sbPoll,15000);
-  setTimeout(sbLoadRoom,1500);clearInterval(SBS.roomT);SBS.roomT=setInterval(sbLoadRoom,60000)}
+  const side=()=>{sbLoadRoom();sbLoadDone()};setTimeout(side,1500);clearInterval(SBS.roomT);SBS.roomT=setInterval(side,60000)}
+// 학생이 학생 페이지에서 누른 숙제 완료 체크 → 숙제 기록에 반영하고 그 줄은 지움 (학생 화면은 다시 게시되며 맞춰짐)
+async function sbLoadDone(){if(MODE!=='online'||document.hidden||SBS.doneBusy||SYNC.busy||SYNC.timer)return;SBS.doneBusy=true;
+  try{const rows=await sbRest('GET','student_done?select=sid,tid,done&limit=500');if(!rows||!rows.length)return;let ch=0;
+    for(const r of rows){const t=D.tasks.find(x=>x.id===r.tid&&x.sid===r.sid);
+      if(t&&!!t.done!==!!r.done){t.done=!!r.done;t.st=t.done?'o':'';t.chkAt=t.done?today():null;t.byStu=t.done?1:0;ch++}
+      await sbRest('DELETE','student_done?sid=eq.'+encodeURIComponent(r.sid)+'&tid=eq.'+encodeURIComponent(r.tid),undefined,{Prefer:'return=minimal'})}
+    if(ch){save();safeRender()}}
+  catch(e){}finally{SBS.doneBusy=false}}
+// 학생 비밀번호 새로 만들기 (학생이 잊었을 때): 숫자 6자리를 만들어 선생님 화면에만 보여 줌
+async function sbResetPw(pu,sid,login,btn){if(btn){btn.disabled=true;btn.textContent='바꾸는 중…'}
+  const a=new Uint32Array(1);crypto.getRandomValues(a);const pw=String(100000+a[0]%900000);
+  try{const r=await sbRest('POST','rpc/reset_student_pw',{p_uid:pu,p_pw:pw});
+    if(r!=='ok')throw new Error(r==='not-teacher'?'선생님 계정이 아니에요':r==='no-student'?'학생 계정을 찾지 못했어요':'바꾸지 못했어요 ('+r+')');
+    S.acPw={sid,login,pw};S.acErr=null}
+  catch(e){S.acErr='비밀번호를 바꾸지 못했어요: '+(e.status===404?'Supabase에 yeonbase_v2.sql을 먼저 실행해 주세요':e.message)}
+  render()}
 // 클리닉실 기록(구글 시트 → clinic_room) → 같은 이름 학생의 단어시험·클리닉 자동 채움. 직접 쓴 기록은 안 덮음
 async function sbLoadRoom(){if(MODE!=='online'||document.hidden||SBS.roomBusy)return;SBS.roomBusy=true;
   try{const r=await sbRest('GET','clinic_room?id=eq.main&select=data,updated_at'),row=r&&r[0];if(!row||row.updated_at===SBS.roomAt)return;
@@ -845,7 +861,7 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
   const stats={};months.forEach(m=>{const a=monthAtt(sid,m),h=monthHw(sid,m);if(a.days||h.n)stats[m]={rate:a.rate,came:a.came,den:a.den,p:a.p,l:a.l,a:a.a,hn:h.n,hd:h.d}});
   const o={v:1,name:st.name,grade:st.grade||'',school:st.school||'',textbook:tb?tbTxt(tb):'',
     attendance:att,
-    tasks:D.tasks.filter(t=>t.sid===sid&&inR(t.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{const due=hwDue(t);return{date:t.date,title:String(t.title||''),done:!!t.done,...(due&&due!==t.date?{due}:{})}}),
+    tasks:D.tasks.filter(t=>t.sid===sid&&inR(t.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(t=>{const due=hwDue(t);return{...(t.id?{id:t.id}:{}),date:t.date,title:String(t.title||''),done:!!t.done,...(due&&due!==t.date?{due}:{})}}),
     scores:D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,subject:x.subject||'',kind:x.kind||'',...(x.sem?{sem:x.sem}:{}),name:x.name||'',score:x.score,...(x.grade?{grade:x.grade}:{})})),
     progress:D.progress.filter(p=>p.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({date:p.date,subject:p.subject||'',unit:p.unit||'',percent:+p.percent||0})),
     lessons:D.lessons.filter(l=>(l.sids||[]).includes(sid)&&inR(l.date)&&(l.text||l.hw)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-40).map(l=>({date:l.date,title:l.title||'',text:l.text||'',...(l.hw?{hw:l.hw}:{})})),
@@ -907,13 +923,14 @@ function stuAccountCard(){if(!SBMODE||MODE!=='online')return '';
   <div class="row" style="margin:0 0 10px"><input id="acUrl" readonly value="${esc(url)}" style="flex:1;min-width:200px;color:#0B0B0C" onfocus="this.select()"><button class="b g" style="color:#0B0B0C" onclick="sbCopy($('acUrl').value,this)">주소 복사</button></div>
   ${done?`<p style="background:rgba(123,104,238,.35);border-radius:10px;padding:8px 10px;margin:0 0 10px;font-size:14px">✔ <b>${esc(sname(done.sid))}</b> 계정을 만들었어요 · 아이디 <b>${esc(done.login)}</b> <button class="b g" style="color:#0B0B0C;min-height:0;padding:4px 10px" onclick="sbCopy('아이디: ${esc(done.login)}\\n주소: ${esc(url)}',this)">아이디·주소 복사</button></p>`:''}
   ${S.acErr?`<p style="color:#C92A2A;margin:0 0 8px;font-size:14px" role="alert">${esc(S.acErr)}</p>`:''}
+  ${S.acPw?`<p style="background:#E9E2FB;color:#22202B;border-radius:14px;padding:10px 12px;margin:0 0 10px;font-size:14px">🔑 <b>${esc(sname(S.acPw.sid))}</b> 새 비밀번호 <b style="font-size:18px;letter-spacing:.08em">${esc(S.acPw.pw)}</b> · 아이디 <b>${esc(S.acPw.login)}</b> — 학생에게 알려 주고, 로그인한 뒤 '내 정보'에서 바꾸게 해 주세요 <button class="b g" style="color:#22202B;min-height:0;padding:4px 10px" onclick="sbCopy('아이디: ${esc(S.acPw.login)}\\n새 비밀번호: ${esc(S.acPw.pw)}',this)">복사</button> <button class="b g" style="color:#22202B;min-height:0;padding:4px 10px" onclick="S.acPw=null;render()">닫기</button></p>`:''}
   <div style="overflow-x:auto"><table style="font-size:14px"><tr><th style="width:26%">학생</th><th>아이디</th><th style="width:70px">상태</th><th style="width:240px"></th></tr>
   ${D.students.map(s=>{const ps=by[s.id]||[];
     if(S.acOpen===s.id)return `<tr><td><b>${esc(s.name)}</b></td><td colspan=3><div class="row" style="margin:0;gap:6px"><input id="acId" placeholder="아이디 (영문·숫자 4~20)" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="20" style="width:170px;color:#0B0B0C"><input id="acPw" type="text" placeholder="비밀번호 (6자 이상)" autocomplete="new-password" style="width:150px;color:#0B0B0C">
       <button class="b" style="color:#0B0B0C" id="acBtn" onclick="sbCreateStudent('${s.id}')">계정 만들기</button><button class="b g" style="color:#0B0B0C" onclick="S.acOpen=null;S.acErr=null;render()">취소</button></div></td></tr>`;
     return `<tr><td><b>${esc(s.name)}</b>${s.grade?` <span class="badge">${esc(s.grade)}</span>`:''}</td><td>${ps.map(p=>esc(p.login||'')).join(', ')||'<span class="muted">-</span>'}</td>
       <td>${ps.length?'<span class="badge" style="background:rgba(123,104,238,.6);color:#0B0B0C">만듦</span>':'<span class="muted">없음</span>'}</td>
-      <td style="text-align:right;white-space:nowrap"><a class="b g" style="min-height:0;padding:5px 12px;text-decoration:none;font-size:13px" href="${esc(url)}?preview=${s.id}" target="_blank" rel="noopener">학생 화면 보기</a> ${ps.length?ps.map(p=>`<button class="x" onclick="sbUnlink('${esc(p.uid)}',this)">연결 해제</button>`).join(' '):`<button class="b g" style="color:#0B0B0C;min-height:0;padding:5px 12px" onclick="S.acOpen='${s.id}';S.acErr=null;S.acDone=null;render();setTimeout(()=>$('acId')&&$('acId').focus(),0)">계정 만들기</button>`}</td></tr>`}).join('')}
+      <td style="text-align:right;white-space:nowrap"><a class="b g" style="min-height:0;padding:5px 12px;text-decoration:none;font-size:13px" href="${esc(url)}?preview=${s.id}" target="_blank" rel="noopener">학생 화면 보기</a> ${ps.length?ps.map(p=>`<button class="b g" style="color:#22202B;min-height:0;padding:5px 12px;font-size:13px" onclick="pwArm('${esc(p.uid)}','${s.id}','${esc(p.login||'')}',this)">비번 새로</button> <button class="x" onclick="sbUnlink('${esc(p.uid)}',this)">연결 해제</button>`).join(' '):`<button class="b g" style="color:#0B0B0C;min-height:0;padding:5px 12px" onclick="S.acOpen='${s.id}';S.acErr=null;S.acDone=null;render();setTimeout(()=>$('acId')&&$('acId').focus(),0)">계정 만들기</button>`}</td></tr>`}).join('')}
   </table></div>
   <p class="muted" style="margin:8px 0 0;font-size:12px">비밀번호는 만든 뒤 다시 보여 주지 않아요. 학생은 학생 페이지에서 직접 비밀번호를 바꿀 수 있어요. 연결 해제하면 그 아이디로는 기록이 안 보여요 (같은 아이디·비밀번호로 다시 만들면 다시 연결돼요).</p></div>`}
 function sbCopy(t,btn){const ok=()=>{if(btn){const o=btn.textContent;btn.textContent='복사됨 ✔';setTimeout(()=>btn.textContent=o,1500)}};
@@ -938,7 +955,9 @@ async function sbCreateStudent(sid){const st=D.students.find(s=>s.id===sid);if(!
   try{await sbRest('POST','profiles?on_conflict=uid',{uid:u.id,role:'student',sid,login,name:st.name},{Prefer:'resolution=merge-duplicates,return=minimal'})}
   catch(e){return fail('계정은 만들었지만 학생 연결에 실패했어요: '+e.message+' (같은 아이디·비밀번호로 다시 누르면 연결돼요)')}
   S.acOpen=null;S.acErr=null;S.acDone={sid,login};SBS.profiles=null;await sbLoadProfiles();sbQueueSV()}
-let acArm=null;
+let acArm=null,pwArmed=null;
+function pwArm(pu,sid,login,btn){if(pwArmed!==pu){pwArmed=pu;btn.textContent='한 번 더 누르면 바꿈';btn.style.fontWeight='bold';setTimeout(()=>{if(pwArmed===pu){pwArmed=null;btn.textContent='비번 새로';btn.style.fontWeight=''}},4000);return}
+  pwArmed=null;sbResetPw(pu,sid,login,btn)}
 async function sbUnlink(uid,btn){if(acArm!==uid){acArm=uid;btn.textContent='한 번 더 누르면 해제';btn.style.fontWeight='bold';setTimeout(()=>{if(acArm===uid){acArm=null;btn.textContent='연결 해제';btn.style.fontWeight=''}},4000);return}
   acArm=null;btn.disabled=true;try{let gone=false;
     try{const r=await sbRest('POST','rpc/delete_student_account',{p_uid:uid});gone=r==='ok'||(r&&r.delete_student_account==='ok')}catch(e){}
@@ -1094,7 +1113,7 @@ tasks(){
   <div class="row"><select onchange="S.taskSid=this.value;render()">${opt('','전체 학생',f)}${grpOpts(f)}${stuOpt(f)}</select>
   <span class="muted">완료 ${list.filter(t=>t.done).length} / ${list.length}</span></div>
   <table class="tk-tb"><tr><th>학생</th><th>숙제</th></tr>
-  ${Object.entries(bySid).map(([sid,ts])=>`<tr><td class="nm">${esc(sname(sid))}</td><td>${ts.map(t=>`<div class="tk-row"><label><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"> <span class="${t.done?'done':''}">${esc(t.title)}</span></label>${t.wrong?` <span class="badge" style="background:${t.wrong.length?'#FBE9E1;color:#c33':'#E7F5EA;color:#2F9E44'}">${t.wrong.length?`틀림 ${esc(t.wrong.join(' '))}`:'다 맞음'}</span>`:''}${t.via?` <span class="badge">${esc(t.via)}</span>`:''}<button class="x" onclick="delItem('tasks','${t.id}')" aria-label="삭제">삭제</button></div>`).join('')}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">숙제가 없습니다.</td></tr>'}
+  ${Object.entries(bySid).map(([sid,ts])=>`<tr><td class="nm">${esc(sname(sid))}</td><td>${ts.map(t=>`<div class="tk-row"><label><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"> <span class="${t.done?'done':''}">${esc(t.title)}</span></label>${t.done&&t.byStu?' <span class="badge" style="background:#E9E2FB;color:#4A3F8F">학생 체크</span>':''}${t.wrong?` <span class="badge" style="background:${t.wrong.length?'#FBE9E1;color:#c33':'#E7F5EA;color:#2F9E44'}">${t.wrong.length?`틀림 ${esc(t.wrong.join(' '))}`:'다 맞음'}</span>`:''}${t.via?` <span class="badge">${esc(t.via)}</span>`:''}<button class="x" onclick="delItem('tasks','${t.id}')" aria-label="삭제">삭제</button></div>`).join('')}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">숙제가 없습니다.</td></tr>'}
   </table></div>${kakaoCard()}`},
 words(){const date=S.wdDate||(S.wdDate=today()),grp=classGroups();
   const clinicIds=D.students.filter(s=>s.clinicDay===dayIdx(date)).map(s=>s.id);
@@ -2699,7 +2718,7 @@ function addTask(){const t=$('tt').value.trim();if(!t)return alert('숙제 내�
   const ids=s==='__all'?D.students.map(x=>x.id):s.startsWith('__ids:')?checked('tk-s'):[s];
   if(!ids.length)return alert('받을 학생을 한 명 이상 체크하세요');
   ids.forEach(sid=>D.tasks.push({id:uid(),sid,date:S.taskDate,title:t,done:false}));S.taskTitle='';save();render();alert(`${ids.length}명에게 숙제를 추가했어요`);const el=$('tt');el&&el.focus&&el.focus()}
-function toggleTask(id){const t=D.tasks.find(x=>x.id===id);t.done=!t.done;t.st=t.done?'o':'';t.chkAt=t.done?today():null;save();render()}
+function toggleTask(id){const t=D.tasks.find(x=>x.id===id);t.done=!t.done;t.byStu=0;t.st=t.done?'o':'';t.chkAt=t.done?today():null;save();render()}
 // 숙제 검사 O(다 함)·△(일부)·X(안 함). O만 완료로 침. 같은 것 다시 누르면 지움
 const HWMK={o:['O','#2f9e44','다 해 옴'],t:['△','#E8A317','일부만 해 옴'],x:['X','#e03131','안 해 옴']};
 function hwMark(id,v){const t=D.tasks.find(x=>x.id===id);if(!t)return;t.st=t.st===v?'':v;t.done=t.st==='o';t.chkAt=t.st?today():null;save();keepScroll(render)}

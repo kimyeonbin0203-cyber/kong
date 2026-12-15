@@ -99,6 +99,11 @@ ul.ls li:last-child{border-bottom:none}
 .ls .r{flex:none;font-weight:700;white-space:nowrap}
 .ck{flex:none;width:24px;height:24px;border-radius:8px;border:2px solid #D9D2E6;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;margin-top:1px}
 .ck.on{background:var(--pur);border-color:var(--pur);color:#FFFFFF}
+button.ck{appearance:none;-webkit-appearance:none;width:28px;height:28px;padding:0;margin:-2px 0 0;background:#FFFFFF;color:#FFFFFF;font-family:inherit;cursor:pointer;touch-action:manipulation}
+button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #7B68EE;outline-offset:2px}
+.nw{display:inline-block;background:#FF7A59;color:#FFFFFF;font-size:10.5px;font-weight:800;letter-spacing:.04em;border-radius:6px;padding:1px 6px;vertical-align:2px}
+.td-hw li .ck{margin:0}.td-hw li .t{flex:1}
+.tip{margin:8px 0 0;padding:10px 12px;background:#F8F4FC;border-radius:14px;font-size:13.5px;line-height:1.55}.tip b{color:#5B4BB7}
 .late{color:var(--red);font-weight:700;font-size:12.5px}
 .today{background:#22202B;color:#FBF7F2}
 .td-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.td-h h2{margin:0;color:#fff}
@@ -221,7 +226,8 @@ function loginView(msg,id){$('hdr').hidden=true;$('app').innerHTML=`<form class=
   <label>아이디<input id="lid" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="20" required value="${esc(id||'')}"></label>
   <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" required></label>
   <p class="err" id="lerr" role="alert">${esc(msg||'')}</p>
-  <button class="b" id="lbtn" type="submit">로그인</button></form>`;
+  <button class="b" id="lbtn" type="submit">로그인</button>
+  <p class="muted" style="margin:0;font-size:13px">비밀번호를 잊었으면 연빈쌤께 말해 주세요. 새 비밀번호를 만들어 줄 거예요.</p></form>`;
   setTimeout(()=>{const f=$(id?'lpw':'lid');f&&f.focus()},0)}
 async function login(e){e.preventDefault();const id=$('lid').value.trim().toLowerCase(),pw=$('lpw').value;
   if(!id||!pw)return;const b=$('lbtn');b.disabled=true;b.textContent='로그인 중…';
@@ -246,12 +252,39 @@ async function load(first){if(first)msgView('불러오는 중…');
     if(!pr||pr.role!=='student'){
       return msgView('학생 계정이 아니에요',pr&&pr.role==='teacher'?'선생님은 선생님 앱에서 로그인해 주세요.':'선생님께 계정 연결을 부탁해 주세요.',
         (pr&&pr.role==='teacher'?'<a class="b" href="index.html" style="text-align:center;text-decoration:none;margin-bottom:8px">선생님 앱으로</a>':'')+'<button class="b g" onclick="logout()">로그아웃</button>')}
-    ST.prof=pr;const v=await rest('student_view?select=data,updated_at&sid=eq.'+encodeURIComponent(pr.sid));
-    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.loadedAt=Date.now();render()}
+    ST.prof=pr;const q='&sid=eq.'+encodeURIComponent(pr.sid);
+    const [v,rm,dn]=await Promise.all([rest('student_view?select=data,updated_at'+q),rest('clinic_room_s?select=data'+q).catch(()=>null),rest('student_done?select=tid,done,at'+q).catch(()=>null)]);
+    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.loadedAt=Date.now();markNew();render()}
   catch(e){if(e.status===401&&!ST.sess)return loginView('다시 로그인해 주세요');
     if(first||!ST.data)msgView('기록을 불러오지 못했어요',esc(e.message),'<button class="b" onclick="load(true)" style="margin-bottom:8px">다시 시도</button><button class="b g" onclick="logout()">로그아웃</button>')}}
 function go(k){ST.tab=k;ST.msg='';render();window.scrollTo(0,0)}
-function render(){const d=ST.data,pr=ST.prof;$('hdr').hidden=false;
+// ── 화면용 데이터: 선생님 앱이 아직 반영 안 한 것도 바로 보이게 ──
+// 1) 클리닉실 기록(시트에서 5분마다 옴)의 단어시험  2) 내가 방금 체크한 숙제
+const tkey=t=>t.id||(t.date+'|'+t.title);
+function localDone(){try{return JSON.parse(localStorage.getItem('kong-done-'+(ST.prof&&ST.prof.sid))||'{}')}catch(e){return {}}}
+function eff(){const d=ST.data;if(!d)return d;const o={...d},upd=Date.parse(ST.upd||0)||0,ov={};
+  (ST.doneRows||[]).forEach(r=>ov[r.tid]=r.done);Object.entries(localDone()).forEach(([k,v])=>{if(v.at>upd)ov[k]=v.done});
+  o.tasks=(d.tasks||[]).map(t=>t.id&&t.id in ov&&ov[t.id]!==!!t.done?{...t,done:ov[t.id],mine:1}:t);
+  const rm=ST.room;if(rm){if(!d.vocab&&rm.vocab&&(rm.vocab.book||rm.vocab.units))o.vocab=rm.vocab;
+    const have=new Set((d.words||[]).map(w=>w.date)),add=(rm.records||[]).filter(r=>r.vocabWhat&&!have.has(String(r.date).slice(0,10)))
+      .map(r=>({date:String(r.date).slice(0,10),lesson:String(r.vocabWhat).trim(),score:String(r.vocabScore||'').trim(),pass:String(r.vocabPass||'').trim()}));
+    if(add.length)o.words=[...(d.words||[]),...add].sort((a,b)=>a.date.localeCompare(b.date))}
+  return o}
+// 새 숙제 표시: 지난번에 본 뒤 새로 생긴 숙제 (처음 들어온 기기는 표시 안 함)
+function markNew(){if(PV||!ST.data)return;const k='kong-seen-'+ST.prof.sid,ts=(ST.data.tasks||[]).map(tkey);let seen=null;
+  try{seen=JSON.parse(localStorage.getItem(k)||'null')}catch(e){}
+  ST.newT=new Set(seen?(ST.data.tasks||[]).filter(t=>!t.done&&!seen.includes(tkey(t))).map(tkey):[]);
+  try{localStorage.setItem(k,JSON.stringify(ts))}catch(e){}}
+const isNew=t=>ST.newT&&ST.newT.has(tkey(t));
+// 숙제 완료 체크: 바로 화면에 반영, 선생님 앱이 받아서 기록에 넣음
+async function tick(id){if(PV||!id)return;const t=(eff().tasks||[]).find(x=>x.id===id);if(!t)return;const done=!t.done,ld=localDone();
+  ld[id]={done,at:Date.now()};try{localStorage.setItem('kong-done-'+ST.prof.sid,JSON.stringify(ld))}catch(e){}
+  ST.doneRows=(ST.doneRows||[]).filter(r=>r.tid!==id).concat([{tid:id,done}]);render();
+  try{const tk=await token();await req(SB_URL+'/rest/v1/student_done?on_conflict=sid,tid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify({sid:ST.prof.sid,tid:id,done,at:new Date().toISOString()})})}
+  catch(e){const l2=localDone();delete l2[id];try{localStorage.setItem('kong-done-'+ST.prof.sid,JSON.stringify(l2))}catch(x){}
+    ST.doneRows=(ST.doneRows||[]).filter(r=>r.tid!==id);ST.tickErr='체크를 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요';render();setTimeout(()=>{ST.tickErr='';render()},5000)}}
+function render(){const d=eff(),pr=ST.prof;$('hdr').hidden=false;
   const nm=d&&d.name||pr.name||pr.login||'',now=new Date();
   $('hdate').textContent=`${now.getMonth()+1}월 ${now.getDate()}일 ${DAYS[now.getDay()]}요일${d&&d.grade?' · '+d.grade:''}`;
   $('who').textContent=ST.tab==='me'?'내 정보':headline(d,nm.length>2?nm.slice(-2):nm);
@@ -260,9 +293,11 @@ function render(){const d=ST.data,pr=ST.prof;$('hdr').hidden=false;
   const on=$('tabs').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({inline:'nearest',block:'nearest'});
   let body;if(ST.tab==='me')body=meView();else if(!d)body=`<div class="card"><div class="empty"><b>📭</b>아직 선생님이 기록을 올리지 않았어요.<br>조금 뒤에 다시 들어와 주세요.</div></div>`;
   else body=({sum:sumView,att:attView,hw:hwView,sc:scView,an:anView,cm:cmView}[ST.tab]||sumView)(d);
-  $('app').innerHTML=(PV?`<div class="card" style="background:#E9E2FB;color:#4A3F8F;padding:12px 16px;font-size:13.5px"><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="load()">↻ 새로고침</button>`}
+  if(!PV&&d&&navigator.setAppBadge){const n=pend(d).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
+  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE4D6;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card" style="background:#E9E2FB;color:#4A3F8F;padding:12px 16px;font-size:13.5px"><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="load()">↻ 새로고침</button>`}
 // 맨 위 한 줄: 지금 이 학생에게 제일 중요한 것 (밀린 숙제 > 오늘 할 숙제 > 개근 > 약한 유형 > 기본)
 function headline(d,n){if(!d)return `${n}의 공부 기록`;const m=today().slice(0,7),s=(d.stats||{})[m]||{},p=pend(d),late=p.filter(t=>due(t)<today()).length;
+  const nw=(d.tasks||[]).filter(t=>!t.done&&isNew(t)).length;if(nw)return `${n}, 새 숙제 ${nw}개 나왔어`;
   if(late)return `${n}, 밀린 숙제 ${late}개 있어`;
   if(p.length)return `${n}, 오늘 숙제 ${p.length}개`;
   const n3=(+s.p||0)+(+s.l||0)+(+s.a||0);if(n3>=3&&!s.a&&!s.l)return `${n}, ${+m.slice(5)}월 개근 중`;
@@ -292,14 +327,14 @@ function classInfo(d){const tt=d.tt||[],t=TDAY(),cls=tt.filter(c=>!c.clinic);
   for(let i=1;i<=7;i++){const dd=(t+i)%7,c=cls.filter(c=>c.day===dd).sort((a,b)=>a.start.localeCompare(b.start))[0];if(c)return {today:false,txt:`다음 수업 ${i===1?'내일':'월화수목금토일'[dd]+'요일'} ${c.start}`}}
   return null}
 function todayCard(d){const ci=classInfo(d),w=(d.words||[]).filter(x=>x.lesson).slice(-1)[0],fail=wFail(w),nx=w&&(fail?w.lesson:nextLesson(w.lesson,d.vocab&&d.vocab.units));
-  const todo=(d.tasks||[]).filter(t=>!t.done).sort((a,b)=>due(a).localeCompare(due(b))),T=today(),done=w&&w.date===T;
+  const todo=(d.tasks||[]).filter(t=>!t.done).sort((a,b)=>due(a).localeCompare(due(b))),T=today(),done=w&&w.date===T,guess=w&&!(d.vocab&&parseInt(d.vocab.units))?' (예상)':'';
   const wbox=done?`<div class="td-w"><span class="td-ic">✅</span><div><small>오늘 본 단어</small><b>${esc(w.lesson)}</b>${wScore(w)?`<em>${esc(wScore(w))}</em>`:''}</div></div>
-    <div class="td-w td-nx"><span class="td-ic">📖</span><div><small>${fail?'다음 시간에 다시 볼 단어':'다음 시간까지 외울 단어'}</small><b>${esc(nx)}</b></div></div>`
-    :`<div class="td-w"><span class="td-ic">📖</span><div><small>${ci&&ci.today?'오늘 단어시험 · 외울 범위':'다음 단어시험 · 외울 범위'}</small><b>${nx?esc(nx)+(fail?' (다시)':''):'선생님이 알려 줄 거예요'}</b>${w?`<em>지난번 ${esc(w.lesson)}${wScore(w)?' · '+esc(wScore(w)):''} (${md(w.date)})</em>`:''}</div></div>`;
+    <div class="td-w td-nx"><span class="td-ic">📖</span><div><small>${fail?'다음 시간에 다시 볼 단어':'다음 시간까지 외울 단어'+guess}</small><b>${esc(nx)}</b></div></div>`
+    :`<div class="td-w"><span class="td-ic">📖</span><div><small>${ci&&ci.today?'오늘 단어시험 · 외울 범위':'다음 단어시험 · 외울 범위'}${fail?'':guess}</small><b>${nx?esc(nx)+(fail?' (다시)':''):'선생님이 알려 줄 거예요'}</b>${w?`<em>지난번 ${esc(w.lesson)}${wScore(w)?' · '+esc(wScore(w)):''} (${md(w.date)})</em>`:''}</div></div>`;
   const dl=t=>{const x=due(t);return x<T?'<span class="late">밀림</span>':x===T?'<span class="tdue">오늘까지</span>':`<span class="tdue2">${md(x)}까지</span>`};
   return `<div class="card today"><div class="td-h"><h2>오늘 할 것</h2>${ci?`<span class="td-c${ci.today?' on':''}">${esc(ci.txt)}</span>`:''}</div>
     ${wbox}
-    <div class="td-hw"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li><span class="t">${esc(t.title)}</span>${dl(t)}</li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
+    <div class="td-hw"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li>${t.id&&!PV?ckBtn(t):''}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}</span>${dl(t)}</li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
 // 요약
 // 출석률: 지금까지 수업한 날(출석·지각·결석 기록이 있는 날) 기준
 function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${Math.round((p+l)/n*100)}%</b><small>수업 ${n}회 중 ${p+l}회 출석</small>`:'<b>-</b><small>기록 없음</small>'}
@@ -337,9 +372,12 @@ function attView(d){const m=ST.calM,[y,mo]=m.split('-').map(Number),first=new Da
 function moveM(k){let[y,m]=ST.calM.split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}ST.calM=`${y}-${String(m).padStart(2,'0')}`;render()}
 
 // 숙제
-function hwLi(t){const late=!t.done&&due(t)<today();return `<li><span class="ck${t.done?' on':''}" aria-label="${t.done?'완료':'미완료'}">${t.done?'✓':''}</span><span class="t">${esc(t.title)}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
+const NEWB='<span class="nw">NEW</span>';
+const ckBtn=t=>t.id&&!PV?`<button type="button" class="ck${t.done?' on':''}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료로 체크'}" onclick="tick('${esc(t.id)}')">${t.done?'✓':''}</button>`
+  :`<span class="ck${t.done?' on':''}" aria-label="${t.done?'완료':'미완료'}">${t.done?'✓':''}</span>`;
+function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
 function hwView(d){const ts=d.tasks||[],todo=ts.filter(t=>!t.done).sort((a,b)=>due(a).localeCompare(due(b))),done=ts.filter(t=>t.done).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
-  return `<div class="card"><h2>할 일 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>${todo.length?`<ul class="ls">${todo.map(hwLi).join('')}</ul>`:empty('남은 숙제가 없어요. 잘했어요!','🎉')}</div>
+  return `<div class="card"><h2>할 일 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>${todo.length&&!PV&&todo.some(t=>t.id)?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">다 한 숙제는 네모를 눌러 체크해요. 선생님이 확인해요.</p>':''}${todo.length?`<ul class="ls">${todo.map(hwLi).join('')}</ul>`:empty('남은 숙제가 없어요. 잘했어요!','🎉')}</div>
   <div class="card"><h2>완료한 숙제 <span class="muted" style="font-weight:400">최근 ${done.length}개</span></h2>${done.length?`<ul class="ls">${done.map(hwLi).join('')}</ul>`:empty('아직 완료한 숙제 기록이 없어요','📒')}</div>`}
 
 // 성적·진도
@@ -357,6 +395,20 @@ function scView(d){const sc=d.scores||[],ex=sc.filter(x=>x.kind==='중간고사'
   <div class="card"><h2>단어시험</h2>${wd.length?`<ul class="ls">${wd.map(w=>`<li><span class="d">${md(w.date)}</span><span class="t">${esc(w.lesson||'단어시험')}</span><span class="r">${esc(w.score||'')}</span></li>`).join('')}</ul>`:empty('아직 단어시험 기록이 없어요','🔤')}</div>`}
 
 // 문제 분석 (선생님 앱 '지금까지 푼 문제 분석'과 같은 계산)
+// 약한 유형 옆에 붙는 쉬운 설명: 어떤 문제인지 + 푸는 요령
+const TIP={'어법':'문장에서 문법이 틀린 곳 찾기 → 동사 모양(수·시제)부터 확인해요',
+  '어휘':'글 흐름에 안 맞는 낱말 찾기 → 앞뒤 문장과 뜻이 반대인 말을 찾아요',
+  '주제':'글이 무엇에 대한 이야기인지 → 여러 번 나오는 낱말을 모아 봐요',
+  '요지':'글쓴이가 제일 하고 싶은 말 → 첫 문장·마지막 문장을 먼저 봐요',
+  '주장':'글쓴이가 하라고 하는 것 → should, must, need to 뒤를 봐요',
+  '제목':'글 전체에 어울리는 제목 → 너무 좁거나 넓은 보기는 빼요',
+  '요약':'글을 한 문장으로 줄이고 빈칸 채우기 → 빈칸 낱말을 글 속 다른 말로 바꿔 찾아요',
+  '순서':'문단 순서 맞추기 → 대명사(this, they)와 연결어(However)가 힌트예요',
+  '삽입':'주어진 문장이 들어갈 자리 → 앞뒤 흐름이 끊기는 곳을 찾아요',
+  '함축의미':'밑줄 친 말이 진짜 뜻하는 것 → 글의 주제와 이어서 생각해요',
+  '내용일치':'글 내용과 맞는 보기 → 보기를 하나씩 글과 맞춰 봐요',
+  '내용불일치':'글 내용과 다른 보기 → 숫자·날짜·not을 꼼꼼히 봐요',
+  '빈칸':'빈칸에 들어갈 말 → 빈칸 문장이 글의 중심 내용인 경우가 많아요'};
 function typeStats(an){const m={};an.forEach(a=>(a.types||[]).forEach(t=>{if(!t.type||!t.total)return;const o=m[t.type]=m[t.type]||{type:t.type,total:0,correct:0};o.total+=t.total;o.correct+=Math.min(t.total,t.correct||0)}));
   return Object.values(m).sort((a,b)=>{const ia=HS_TYPES.indexOf(a.type),ib=HS_TYPES.indexOf(b.type);return (ia<0?99:ia)-(ib<0?99:ib)})}
 function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(t.correct,t.total)}));
@@ -374,7 +426,8 @@ function anView(d){const an=d.analyses||[],ty=typeStats(an).map(t=>({...t,r:pct(
   const recent=an.slice().reverse().slice(0,10);
   return `<div class="card"><h2>지금까지 푼 문제</h2><p class="muted" style="margin:-4px 0 10px">${an.length}회 · ${N?`${N}문항 중 ${C}개 맞음 (${pct(C,N)}%)`:'유형 기록 없음'}</p>
   ${N?`<p style="margin:0 0 6px"><b style="color:#B02A10">약한 유형</b><br>${weak.length?weak.map(t=>chip(t,'chip-w')).join(''):'<span class="muted">없음 (모두 80% 이상) 👍</span>'}</p>
-  <p style="margin:0 0 6px"><b style="color:#21772F">잘하는 유형</b><br>${strong.length?strong.map(t=>chip(t,'chip-s')).join(''):'<span class="muted">조금 더 풀면 나와요</span>'}</p>
+  ${weak.filter(t=>TIP[t.type]).length?`<div class="tip">${weak.filter(t=>TIP[t.type]).slice(0,3).map(t=>`<b>${esc(t.type)}</b> ${TIP[t.type]}`).join('<br>')}</div>`:''}
+  <p style="margin:10px 0 6px"><b style="color:#21772F">잘하는 유형</b><br>${strong.length?strong.map(t=>chip(t,'chip-s')).join(''):'<span class="muted">조금 더 풀면 나와요</span>'}</p>
   <h3>유형별 정답률 <span class="muted" style="font-weight:400">약한 유형부터</span></h3>${all.map(t=>bar(t.type,t.correct,t.total)).join('')}`:''}
   ${bySrc.length?`<h3>범위(지문 출처)별 정답률</h3>${bySrc.map(o=>{const tw=grp(qs.filter(q=>srcKey(q)===o.k),q=>q.type).filter(x=>x.c<x.t).sort((a,b)=>(b.t-b.c)-(a.t-a.c));
     return bar(o.k,o.c,o.t)+(tw.length?`<div class="sub">${tw.map(x=>`<span class="badge chip-w" style="font-size:11.5px">${esc(x.k)} ${x.c}/${x.t}</span>`).join('')}</div>`:'')}).join('')}`:''}
