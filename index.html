@@ -771,9 +771,13 @@ async function sbStart(){sbGate(null);MODE='connecting';render();setSync('connec
 // 학생이 학생 페이지에서 직접 채점한 것(student_marks: 틀린 번호) → 인쇄 자료 채점 기록(analyses via prn:)으로
 async function sbLoadMarks(){if(MODE!=='online'||document.hidden||SBS.markBusy||SYNC.busy||SYNC.timer)return;SBS.markBusy=true;
   try{const rows=await sbRest('GET','student_marks?select=sid,hid,wrong&limit=500');if(!rows||!rows.length)return;let ch=0;
+    const nos=w=>(Array.isArray(w)?w:[]).map(x=>/^\d+$/.test(String(x))?+x:String(x));
     for(const r of rows){const h=D.handouts.find(x=>x.id===r.hid);
-      if(h&&(h.sids||[]).includes(r.sid)&&(h.items||[]).length&&D.students.some(s=>s.id===r.sid)){const via='prn:'+h.id,a={...prnAnalysis(h,r.sid,Array.isArray(r.wrong)?r.wrong:[]),byStu:1},ex=D.analyses.find(x=>x.via===via&&x.sid===r.sid);
-        if(ex)Object.assign(ex,a);else D.analyses.push({id:uid(),...a});ch++}
+      if(String(r.hid).startsWith('tk:')){const t=D.tasks.find(x=>x.id===r.hid.slice(3)&&x.sid===r.sid);
+        if(t){t.wrong=nos(r.wrong);t.done=true;t.st='o';t.chkAt=t.chkAt||today();t.wrongAt=today();t.byStu=1;const a=hwApply(t);if(a){const e=D.analyses.find(x=>x.via===a.via&&x.sid===t.sid);if(e)e.byStu=1}ch++}}
+      else if(h&&(h.sids||[]).includes(r.sid)&&(h.items||[]).length&&D.students.some(s=>s.id===r.sid)){const via='prn:'+h.id,a={...prnAnalysis(h,r.sid,Array.isArray(r.wrong)?r.wrong:[]),byStu:1},ex=D.analyses.find(x=>x.via===via&&x.sid===r.sid);
+        if(ex)Object.assign(ex,a);else D.analyses.push({id:uid(),...a});
+        D.tasks.forEach(t=>{if(t.sid===r.sid&&hwHo(t)===h){t.wrong=nos(r.wrong);t.done=true;t.wrongAt=today()}});ch++}
       await sbRest('DELETE','student_marks?sid=eq.'+encodeURIComponent(r.sid)+'&hid=eq.'+encodeURIComponent(r.hid),undefined,{Prefer:'return=minimal'})}
     if(ch){save();safeRender()}}
   catch(e){}finally{SBS.markBusy=false}}
@@ -896,6 +900,7 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
       ...(qs.length?{qs:qs.map(q=>({n:q.no,t:q.type||'기타',l:q.level||'',...(q.src?{s:q.src}:{}),o:q.ok?1:0,...(q.topic?{p:q.topic}:{})}))}:{})}}),
     ho:D.handouts.filter(h=>(h.sids||[]).includes(sid)&&inR(h.date)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-40).map(h=>{const a=D.analyses.find(x=>x.via==='prn:'+h.id&&x.sid===sid);
       return{id:h.id,date:h.date,doc:String(h.doc||''),nos:(h.items||[]).map(q=>String(q.no)),...(h.file?{f:h.file.p}:{}),...(a?{g:1,w:(a.qs||[]).filter(q=>!q.ok).map(q=>String(q.no)),...(a.byStu?{me:1}:{})}:{})}}),
+    hwg:D.tasks.filter(t=>t.sid===sid&&t.id&&inR(t.date)&&!hwHo(t)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-30).map(t=>({id:t.id,date:t.date,doc:String(t.title||''),nos:(t.items||[]).map(q=>String(q.no)),...(t.wrong?{g:1,w:t.wrong.map(String)}:{})})),
     comments,stats,monthlyLessons:+D.settings.monthlyLessons||8,
     plan:plan?{diag:plan.diag,weak:plan.keep?[]:plan.weak.map(t=>({type:t.type,r:Math.round(t.r*100)})),plan:plan.plan.map(x=>({type:x.type,freq:x.freq,n:x.n,step:lvStep(x),tip:x.tip}))}:null};
   // 줄 하나 200KB 아래로: 넘으면 오래된 분석의 문항 목록부터 뺌
