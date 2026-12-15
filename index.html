@@ -954,6 +954,8 @@ async function sbApprove(pu,btn){const p=(SBS.joinReq||[]).find(x=>x.uid===pu);i
 const stuPageUrl=()=>{try{return new URL('student.html',location.href).href.replace(/\?.*$/,'')}catch(e){return 'student.html'}};
 // 선생님 기기로 '수업 30분 전' 알림 미리 받아 보기 (push_subs sid='teacher' = 수업 알림 대상 아님, 테스트만)
 async function tPushTest(clinic){const say=t=>{S.pushT=t;render()};
+  const ios=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),app=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(ios&&!app)return say('아이폰은 Safari에선 알림이 안 와요. 아래 공유 버튼 → 홈 화면에 추가 → 홈 화면의 YB 아이콘으로 열고 다시 눌러 주세요');
   try{if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return say(/iP(hone|ad)/.test(navigator.userAgent)?'아이폰은 홈 화면에 추가한 앱으로 열어야 알림을 받아요':'이 브라우저는 알림을 받을 수 없어요');
     const p=await Notification.requestPermission();if(p!=='granted')return say('알림이 허용되지 않았어요. 브라우저 설정에서 이 사이트 알림을 허용해 주세요');
     say('보내는 중…');const tk=await sbToken(),H={apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json'};
