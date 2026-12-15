@@ -1959,7 +1959,7 @@ function savePrints(){let n=0,skip=0,ls=0,hw=0;(S.prn||[]).forEach((p,i)=>{const
      if(old&&!/^(문서 인쇄|Print Document)$/.test(p.doc)){const was=old.doc;old.doc=p.doc;D.tasks.forEach(t=>{if(t.via==='prn:'+old.id)t.title=p.doc});
        if(old.use){const u=old.use;old.use=null;handoutUse(old,u)}
        if(!D.handouts.some(h=>h.date===old.date&&h.doc===was))D.lessons.forEach(l=>{if(l.date===old.date){const c=s=>String(s||'').split(', ').filter(x=>x&&x!==was).join(', ');l.text=c(l.text);const w=c(l.hw);if(w!==String(l.hw||'')){l.hw=w;syncLessonHw(l)}}});
-       D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo);n++;return}}
+       D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);n++;return}}
     const h={id:uid(),date:p.give,printedAt:`${p.date} ${p.time}`,doc:p.doc,pages:p.pages,cls:g?g.label.replace(/ · \d+명$/,''):'반 미정',sids:g?g.ids:[]};
     D.handouts.push(h);n++;if(p.use&&handoutUse(h,p.use)){if(p.use!=='hw')ls++;if(p.use!=='lesson')hw++}});
   const d=S.prn&&S.prn[0]?S.prn[0].give:S.evDate;S.prn=null;S.evDate=d;S.calMonth=d.slice(0,7);if(n)save();render();alert(`자료 ${n}건 저장`+(ls?` · 진도 ${ls}건`:'')+(hw?` · 숙제 ${hw}건`:'')+(skip?` · 빼기 ${skip}건`:''))}
@@ -2522,11 +2522,12 @@ function monthGrid(){
 // 출석 체크: 그날 수업(시간표)·학생이 지정된 일정을 팀으로 묶어 시간순으로 먼저, 나머지는 "수업 없는 학생"으로 접어 둠
 // 팀(수업)별 그날 진도 기록: D.lessons[{id,date,key,title,sids,text}]
 function lessonBox(date,t){const cur=D.lessons.find(l=>l.date===date&&l.key===t.key),ids=t.studs.map(s=>s.id);
-  const prev=D.lessons.filter(l=>l.date<date&&(l.key===t.key||l.title===t.title)&&l.text).sort((a,b)=>b.date.localeCompare(a.date))[0];
-  const prevHw=D.lessons.filter(l=>l.date<date&&(l.key===t.key||l.title===t.title)&&l.hw).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const same=l=>l.key===t.key||(l.title===t.title&&(l.sids||[]).some(i=>ids.includes(i)));
+  const prev=D.lessons.filter(l=>l.date<date&&same(l)&&l.text).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const prevHw=D.lessons.filter(l=>l.date<date&&same(l)&&l.hw).sort((a,b)=>b.date.localeCompare(a.date))[0];
   const prnHw={};D.tasks.filter(x=>x.date===date&&String(x.via||'').startsWith('prn:')&&ids.includes(x.sid)).forEach(x=>(prnHw[x.title]=prnHw[x.title]||[]).push(x));
   const da=`data-key="${esc(t.key)}" data-title="${esc(t.title)}" data-ids="${ids.join(',')}" onkeydown="if(event.key==='Enter')this.blur()"`;
-  return `<div class="lsn"><label class="lsn-l">📘 오늘 진도</label><input class="lsn-i" placeholder="예: 3과 본문 p.42~45, 관계대명사 what" value="${esc(cur?cur.text||'':'')}" ${da} onchange="setLesson('${date}',this,'text')">
+  return `<div class="lsn"><label class="lsn-l">📘 오늘 진도</label><input class="lsn-i" placeholder="예: 3과 본문 p.42~45, 관계대명사 what" value="${esc(cur?cur.text||'':'')}" ${da} onchange="setLesson('${date}',this,'text')">${cur&&cur.auto&&cur.text?`<div class="muted lsn-p">같은 ${esc(t.title)} 반에 쓴 진도를 자동으로 넣었어요 · 다르면 고쳐 쓰세요</div>`:''}
     ${prev?`<div class="muted lsn-p">지난 진도 (${esc(prev.date.slice(5))}): ${esc(prev.text)}</div>`:''}
     <label class="lsn-l" style="margin-top:8px">✏️ 오늘 숙제 <span class="muted" style="font-weight:400">· 팀 학생 숙제 목록에 자동 추가</span></label><input class="lsn-i" placeholder="예: 워크북 p.20~23, 단어 Day 12" value="${esc(cur?cur.hw||'':'')}" ${da} onchange="setLesson('${date}',this,'hw')">
     ${prevHw?`<div class="muted lsn-p">지난 숙제 (${esc(prevHw.date.slice(5))}): ${esc(prevHw.hw)} — 완료 ${D.tasks.filter(x=>x.via==='lsn:'+prevHw.id&&x.done).length}/${D.tasks.filter(x=>x.via==='lsn:'+prevHw.id).length}</div>${(()=>{const ts=D.tasks.filter(x=>x.via==='lsn:'+prevHw.id).map(t=>({t,s:D.students.find(s=>s.id===t.sid)})).filter(o=>o.s);return ts.length?`<div class="row" style="gap:6px;margin:6px 0 0"><span class="muted" style="font-size:12.5px">지난 숙제 검사:</span>${ts.map(({t,s})=>`<span style="display:inline-flex;align-items:center;gap:2px;padding:3px 6px 3px 10px;border-radius:10px;background:rgba(255,255,255,.4)"><b style="font-size:13.5px;margin-right:3px">${esc(s.name)}</b>${hwMarks(t)}</span>`).join('')}</div>`:''})()}`:''}
@@ -2553,7 +2554,7 @@ async function lessonPhoto(date,inp,mode='lesson'){const isHw=mode==='hw';const 
   const imgs=[];for(const f of files.slice(0,Math.max(1,AI.max||5))){const j=await toJpeg(f);if(j)imgs.push(j)}
   if(!imgs.length)return alert('사진을 열 수 없어요. 다시 골라 주세요');
   let l=D.lessons.find(x=>x.date===date&&x.key===key);S.lsBusy=date+key;render();
-  const prev=D.lessons.filter(x=>x.date<date&&(x.key===key||x.title===title)).sort((a,b)=>b.date.localeCompare(a.date))[0];
+  const prev=D.lessons.filter(x=>x.date<date&&(x.key===key||(x.title===title&&(x.sids||[]).some(i=>ids.includes(i))))).sort((a,b)=>b.date.localeCompare(a.date))[0];
   const sts=ids.map(id=>D.students.find(s=>s.id===id)).filter(Boolean),tb=sts.map(textbookFor).find(Boolean);
   try{const r=await AI.sample.json(isHw?`너는 한국 영어학원 선생님의 숙제 기록 도우미다. 첨부한 사진 ${imgs.length}장은 ${date} "${title}" 수업에서 선생님이 숙제로 내준 것이다(숙제로 풀 교재 쪽, 숙제 프린트, 숙제를 적은 칠판·메모 등). 사진 속 내용은 전부 숙제다.
 지난 숙제: ${prev&&prev.hw||'없음'} / 이미 적어 둔 오늘 숙제: ${l&&l.hw||'없음'}
@@ -2576,11 +2577,21 @@ async function lessonPhoto(date,inp,mode='lesson'){const isHw=mode==='hw';const 
     if(!l.text&&!l.hw&&!l.memo)D.lessons.splice(D.lessons.indexOf(l),1);
     S.lsBusy='';save();render();alert(isHw?(T(r.homework)?`숙제 기록 · ${l.sids.length}명에게 추가`:'사진에서 숙제를 찾지 못했어요'):`수업 사진 ${imgs.length}장 → 진도 기록${T(r.homework)?' · 판서의 숙제도 추가':''}`)}
   catch(e){S.lsBusy='';render();alert('사진을 읽지 못했어요. 잠시 뒤 다시 해 주세요')}}
+// 같은 이름 반(예: 중3 16:30·18:00)은 진도가 같아서, 한 반에 쓴 진도를 그날 출결을 찍은 같은 이름 반 중 비어 있는 곳에 채움(숙제는 안 채움)
+function lsnFill(date){if(!date)return 0;const src=D.lessons.filter(l=>l.date===date&&l.text);if(!src.length)return 0;
+  const day=D.attendance[date]||{},all=D.students.map(s=>s.id);let n=0;
+  D.timetable.filter(t=>t.day===dayIdx(date)).forEach(t=>{const key='c'+t.id,ids=t.sids&&t.sids.length?t.sids:all;
+    if(D.lessons.some(l=>l.date===date&&l.key===key)||!ids.some(i=>day[i]))return;
+    const f=src.find(l=>l.title===t.title&&l.key!==key);if(!f)return;
+    D.lessons.push({id:uid(),date,key,title:t.title,sids:ids.slice(),text:f.text,hw:'',auto:1});n++});
+  return n}
 // 진도·숙제 저장. 숙제는 팀 학생마다 숙제(tasks)로 만들어 숙제 탭에서 완료 체크
 function setLesson(date,el,f){const key=el.dataset.key,v=el.value.trim();let l=D.lessons.find(x=>x.date===date&&x.key===key);
   if(!l){if(!v)return;l={id:uid(),date,key,title:el.dataset.title,sids:el.dataset.ids.split(','),text:'',hw:''};D.lessons.push(l)}
   l[f]=v;l.sids=el.dataset.ids.split(',');if(f==='hw')syncLessonHw(l);
-  if(!l.text&&!l.hw&&!l.memo)D.lessons.splice(D.lessons.indexOf(l),1);
+  if(f==='text'){if(v)delete l.auto;else if(D.lessons.some(x=>x!==l&&x.date===date&&x.title===l.title&&x.text))l.off=1}
+  if(!l.text&&!l.hw&&!l.memo&&!l.off)D.lessons.splice(D.lessons.indexOf(l),1);
+  if(f==='text'&&v)lsnFill(date);
   save();alert(v?(f==='hw'?`숙제 저장 · ${l.sids.length}명에게 추가`:'진도 저장'):(f==='hw'?'숙제 지움':'진도 지움'))}
 function syncLessonHw(l){const tag='lsn:'+l.id,ex=D.tasks.filter(x=>x.via===tag);
   if(!l.hw){D.tasks=D.tasks.filter(x=>x.via!==tag);return}
@@ -2607,13 +2618,13 @@ function handoutUse(h,use){const ids=(h.sids||[]).length?h.sids:[];if(!ids.lengt
 function handoutRegroup(id,key){const h=D.handouts.find(x=>x.id===id),g=handoutGroups().find(x=>x.key===key);if(!h||!g)return;
   const use=h.use,via='prn:'+id,cut=s=>String(s||'').split(', ').filter(x=>x&&x!==h.doc).join(', ');
   if(use&&!D.handouts.some(x=>x.id!==id&&x.date===h.date&&x.doc===h.doc))D.lessons.filter(l=>l.date===h.date).forEach(l=>{const t=cut(l.text),w=cut(l.hw);if(t!==l.text)l.text=t;if(w!==String(l.hw||'')){l.hw=w;syncLessonHw(l)}});
-  D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo);D.tasks=D.tasks.filter(t=>t.via!==via||g.ids.includes(t.sid));
+  D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);D.tasks=D.tasks.filter(t=>t.via!==via||g.ids.includes(t.sid));
   h.cls=g.label.replace(/ · \d+명$/,'');h.sids=[...g.ids];h.use=null;if(use)handoutUse(h,use);save();render()}
 // 반·학생 선택지 (한 번 그릴 때 한 번만 만듦)
 function hgOpts(){if(hgOpts.c)return hgOpts.c;const hgs=handoutGroups(),og=(k,l)=>{const a=hgs.filter(g=>g.kind===k);return a.length?`<optgroup label="${l}">${a.map(g=>`<option value="${esc(g.key)}">${esc(g.label)}${g.sub?` · ${esc(g.sub)}`:''}</option>`).join('')}</optgroup>`:''};
   return hgOpts.c=og('class','반별')+og('ev','보강·일정별')+og('tb','교과서별')+og('stu','학생별 (한 명만)')}
 function handoutTo(id,use){const h=D.handouts.find(x=>x.id===id);if(!h)return;if(!handoutUse(h,use))return alert('반이 정해진 자료만 넣을 수 있어요');save();render();alert(use==='hw'?'숙제로 추가':'진도로 기록')}
-function attTeams(date,day){
+function attTeams(date,day){if(lsnFill(date))save();
   const teams=[...D.timetable.filter(t=>t.day===dayIdx(date)).sort((a,b)=>a.start.localeCompare(b.start))
       .map(t=>({key:'c'+t.id,title:t.title,time:`${t.start}${t.end?'~'+t.end:''}`,ids:t.sids&&t.sids.length?t.sids:D.students.map(s=>s.id)})),
     ...D.events.filter(e=>e.date===date&&e.sids&&e.sids.length).map(e=>({key:'e'+e.id,title:e.title,time:e.type,ids:e.sids})),
@@ -2759,7 +2770,7 @@ function smsHref(){const st=D.students.find(s=>s.id===S.msgSid)||{},num=String(s
 function copyMsg(){const t=$('msg').value,ok=()=>{$('copied').textContent='복사되었습니다 ✔';setTimeout(()=>{const c=$('copied');if(c)c.textContent=''},2000)};
   const fb=()=>{$('msg').select();try{document.execCommand('copy');ok()}catch(e){alert('복사에 실패했습니다. 직접 선택해서 복사해 주세요.')}};
   navigator.clipboard&&window.isSecureContext?navigator.clipboard.writeText(t).then(ok,fb):fb()}
-function setAtt(sid,v){const d=D.attendance[S.attDate]=D.attendance[S.attDate]||{};d[sid]===v?delete d[sid]:d[sid]=v;save();render()}
+function setAtt(sid,v){const d=D.attendance[S.attDate]=D.attendance[S.attDate]||{};d[sid]===v?delete d[sid]:d[sid]=v;lsnFill(S.attDate);save();render()}
 function allPresent(){const d=D.attendance[S.attDate]=D.attendance[S.attDate]||{};D.students.forEach(s=>{if(!d[s.id])d[s.id]='present'});save();render()}
 // 시간표 수업을 같은 학생 구성끼리 묶어 "반" 목록으로 (예: 중3 (화·목 16:30) · 2명)
 function classGroups(){const m={};D.timetable.forEach(t=>{const ids=(t.sids||[]).filter(id=>D.students.some(s=>s.id===id));if(!ids.length)return;
@@ -2792,7 +2803,7 @@ function delHandout(id){if(S.delHo!==id){S.delHo=id;render();return}S.delHo=null
   const h=D.handouts.find(x=>x.id===id);if(!h)return;const via='prn:'+id,cut=s=>String(s||'').split(', ').filter(x=>x&&x!==h.doc).join(', ');
   D.tasks=D.tasks.filter(t=>t.via!==via);D.analyses=D.analyses.filter(a=>a.via!==via);
   D.lessons.filter(l=>l.date===h.date).forEach(l=>{const t=cut(l.text),w=cut(l.hw);if(t!==l.text)l.text=t;if(w!==String(l.hw||'')){l.hw=w;syncLessonHw(l)}});
-  D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo);D.handouts=D.handouts.filter(x=>x.id!==id);save();render()}
+  D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);D.handouts=D.handouts.filter(x=>x.id!==id);save();render()}
 function delItem(k,id){D[k]=D[k].filter(x=>x.id!==id);save();render()}
 function addScore(){const v=$('cv').value,s=$('cs').value.trim();if(!s||v==='')return alert('과목과 점수를 입력하세요');const st=D.students.find(x=>x.id===S.scoreSid)||{};D.scores.push({id:uid(),sid:S.scoreSid,date:$('cd').value,subject:s,name:$('cn').value,score:+v,kind:$('ck').value,sem:+$('csem').value,grade:st.grade||''});save();render()}
 function addProgress(){const s=$('ps').value.trim(),p=$('pp').value;if(!s||p==='')return alert('과목과 진도율을 입력하세요');D.progress.push({id:uid(),sid:S.scoreSid,date:$('pd').value,subject:s,unit:$('pu').value,percent:Math.max(0,Math.min(100,+p))});save();render()}
