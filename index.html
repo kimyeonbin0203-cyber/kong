@@ -390,7 +390,8 @@ button.b.g:hover,label.b.g:hover{background:rgba(255,255,255,.65)}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overscroll-behavior-y:none}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:9999;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fff;color:#243233;box-shadow:0 4px 14px rgba(36,50,51,.18);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}
-#ptr.go{transition:transform .2s,opacity .2s}#ptr.spin span{animation:ptrs .6s ease-in-out 1}#ptr span{display:block;line-height:1}@keyframes ptrs{to{transform:rotate(360deg)}}
+#ptr.go{transition:transform .2s,opacity .2s}#ptr{transition:opacity .15s,background .15s}#ptr.ready{background:#E8817E;color:#243233}
+.hapt{position:absolute;inset:0;border-radius:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.hapt input{position:absolute;width:1px;height:1px;margin:0;visibility:hidden}#ptr.spin span{animation:ptrs .6s ease-in-out 1}#ptr span{display:block;line-height:1}@keyframes ptrs{to{transform:rotate(360deg)}}
 
 body{min-height:100vh;min-height:100dvh;overflow-x:clip;-webkit-tap-highlight-color:rgba(232,129,126,.18)}
 button,label.b,a.b,input,select,textarea{touch-action:manipulation}
@@ -3109,8 +3110,8 @@ window.ptrGo=async()=>{const end=Date.now()+8000;if(SYNC.timer&&MODE==='online'&
   let buzzed=false;
   const box=()=>{if(!el){el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↻</span>';document.body.appendChild(el)}return el};
   const inScroll=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement){if(n.scrollTop>0)return true;if(n.matches&&n.matches('input,textarea,select,[contenteditable],.modal,dialog'))return true}return false};
-  const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px) rotate(${Math.min(k,160)*2.25}deg)`};
-  const hide=()=>{if(!el)return;el.classList.add('go');el.classList.remove('spin');el.style.opacity=0;el.style.transform='translateY(-60px)'};
+  const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.classList.toggle('ready',k>=TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px) rotate(${Math.min(k,160)*2.25}deg) scale(${k>=TH?1.15:1})`};
+  const hide=()=>{if(!el)return;el.classList.add('go');el.classList.remove('spin','ready');el.style.opacity=0;el.style.transform='translateY(-60px)'};
   addEventListener('touchstart',e=>{d=0;buzzed=false;y0=(!on&&e.touches.length===1&&scrollY<=0&&!inScroll(e.target))?e.touches[0].clientY:null},{passive:true});
   addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){hide();return}show(d);if(d>=TH&&!buzzed){buzzed=true;haptic()}else if(d<TH)buzzed=false},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(d<TH||scrollY>0)return hide();

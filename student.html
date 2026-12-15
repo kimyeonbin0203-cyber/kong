@@ -25,7 +25,8 @@
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html,body{overscroll-behavior-y:none}
 #ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:9999;width:40px;height:40px;margin-left:-20px;border-radius:50%;background:#fff;color:#243233;box-shadow:0 4px 14px rgba(36,50,51,.18);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:700;opacity:0;transform:translateY(-60px);pointer-events:none;transition:opacity .15s}
-#ptr.go{transition:transform .2s,opacity .2s}#ptr.spin span{animation:ptrs .6s ease-in-out 1}#ptr span{display:block;line-height:1}@keyframes ptrs{to{transform:rotate(360deg)}}
+#ptr.go{transition:transform .2s,opacity .2s}#ptr{transition:opacity .15s,background .15s}#ptr.ready{background:#E8817E;color:#243233}
+.hapt{position:absolute;inset:0;border-radius:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}.hapt input{position:absolute;width:1px;height:1px;margin:0;visibility:hidden}#ptr.spin span{animation:ptrs .6s ease-in-out 1}#ptr span{display:block;line-height:1}@keyframes ptrs{to{transform:rotate(360deg)}}
 
 body{margin:0;min-height:100vh;min-height:100dvh;font-family:"IBM Plex Sans KR","Malgun Gothic","Apple SD Gothic Neo",-apple-system,sans-serif;color:var(--ink);background:var(--bg);overflow-x:clip;-webkit-tap-highlight-color:rgba(232,129,126,.15);line-height:1.45}
 button,input{font-family:inherit;touch-action:manipulation}
@@ -430,7 +431,7 @@ function render(){const d=eff(),pr=ST.prof;$('hdr').hidden=false;
   let body;if(ST.tab==='me')body=meView();else if(!d)body=`<div class="card"><div class="empty"><b>📭</b>아직 선생님이 기록을 올리지 않았어요.<br>조금 뒤에 다시 들어와 주세요.</div></div>`;
   else body=({sum:sumView,att:attView,hw:hwView,sc:scView,an:anView,gr:grView}[ST.tab]||sumView)(d);
   if(!PV&&d&&navigator.setAppBadge){const n=pend(d).length;(n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{})}
-  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE9C7;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card pvb"><span><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</span><button type="button" onclick="pvBack()">← 선생님 화면</button></div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" onclick="refreshBtn(this)">↻ 새로고침</button>`}
+  $('app').innerHTML=(ST.tickErr?`<div class="card" role="alert" style="background:#FFE9C7;color:#8A3B12;padding:12px 16px;font-size:14px">${esc(ST.tickErr)}</div>`:'')+(PV?`<div class="card pvb"><span><b>선생님 미리보기</b> · ${esc(nm)} 학생에게 이렇게 보여요</span><button type="button" onclick="pvBack()">← 선생님 화면</button></div>`:'')+body+`<p class="upd">${ST.upd?'선생님 기록 업데이트: '+esc(fmtDT(ST.upd)):''}</p><button class="rf" style="position:relative" onclick="refreshBtn(this)">↻ 새로고침<label class="hapt" aria-hidden="true"><input type="checkbox" switch tabindex="-1" onclick="event.stopPropagation()"></label></button>`}
 // 맨 위 한 줄: 지금 이 학생에게 제일 중요한 것 (밀린 숙제 > 오늘 할 숙제 > 개근 > 약한 유형 > 기본)
 function headline(d,n){if(!d)return `${n}의 공부 기록`;const m=today().slice(0,7),s=(d.stats||{})[m]||{},p=pend(d),late=p.filter(t=>due(t)<today()).length;
   const nw=(d.tasks||[]).filter(t=>!t.done&&isNew(t)).length;if(nw)return `${n}, 새 숙제 ${nw}개 나왔어`;
@@ -728,8 +729,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
   let buzzed=false;
   const box=()=>{if(!el){el=document.createElement('div');el.id='ptr';el.innerHTML='<span>↻</span>';document.body.appendChild(el)}return el};
   const inScroll=t=>{for(let n=t;n&&n!==document.body;n=n.parentElement){if(n.scrollTop>0)return true;if(n.matches&&n.matches('input,textarea,select,[contenteditable],.modal,dialog'))return true}return false};
-  const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px) rotate(${Math.min(k,160)*2.25}deg)`};
-  const hide=()=>{if(!el)return;el.classList.add('go');el.classList.remove('spin');el.style.opacity=0;el.style.transform='translateY(-60px)'};
+  const show=k=>{const b=box();b.classList.remove('go');b.style.opacity=Math.min(1,k/TH);b.classList.toggle('ready',k>=TH);b.style.transform=`translateY(${Math.min(k,110)*.6-40}px) rotate(${Math.min(k,160)*2.25}deg) scale(${k>=TH?1.15:1})`};
+  const hide=()=>{if(!el)return;el.classList.add('go');el.classList.remove('spin','ready');el.style.opacity=0;el.style.transform='translateY(-60px)'};
   addEventListener('touchstart',e=>{d=0;buzzed=false;y0=(!on&&e.touches.length===1&&scrollY<=0&&!inScroll(e.target))?e.touches[0].clientY:null},{passive:true});
   addEventListener('touchmove',e=>{if(y0==null)return;d=e.touches[0].clientY-y0;if(d<=0||scrollY>0){hide();return}show(d);if(d>=TH&&!buzzed){buzzed=true;haptic()}else if(d<TH)buzzed=false},{passive:true});
   addEventListener('touchend',async()=>{if(y0==null)return;y0=null;if(d<TH||scrollY>0)return hide();
