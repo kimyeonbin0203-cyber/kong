@@ -543,6 +543,7 @@ button.b.g:hover,label.b.g:hover{background:#F6D6D2}
 @media print{body::before{display:none}#sbGate{display:none}}
 @media print{body{background:#fff!important;background-image:none!important}.card{background:#fff!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:1px solid #ddd!important;border-radius:10px}.card::before{display:none}}
 @media print{aside,nav,.noprint{display:none!important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd}main{padding:0;margin:0}}
+body.noai .aiui,body.noai label:has(>input[type=file][accept^="image/"]){display:none!important}
 </style>
 </head>
 <body>
@@ -1113,7 +1114,7 @@ dashboard(){
     <button onclick="goTab('scores')"><svg viewBox="0 0 24 24">${ICON.scores}</svg>성적 입력</button>
     <button onclick="goTab('analysis')"><svg viewBox="0 0 24 24">${ICON.analysis}</svg>문제 분석</button>
     <button onclick="goTab('message')"><svg viewBox="0 0 24 24">${ICON.message}</svg>학부모 문자</button></div>
-    <div style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)"><b style="font-size:14px">📷 시험지 사진으로 점수 넣기</b>
+    <div class="aiui" style="margin-top:12px;padding-top:12px;border-top:1px solid rgba(0,0,0,.08)"><b style="font-size:14px">📷 시험지 사진으로 점수 넣기</b>
       <div class="row" style="margin:8px 0 0;gap:6px"><select id="qxS" aria-label="학생" style="color:#0B0B0C;flex:1;min-width:110px"><option value="">학생</option>${D.students.map(s=>`<option value="${s.id}" ${S.qxS===s.id?'selected':''}>${esc(s.name)}${s.school?` · ${esc(s.school)}`:''}</option>`).join('')}</select>
       <select id="qxT" aria-label="시험" style="color:#0B0B0C">${['1학기 중간','1학기 기말','2학기 중간','2학기 기말'].map(t=>`<option ${(S.qxT||(+today().slice(5,7)>=9||+today().slice(5,7)<3?'2학기 기말':'1학기 기말'))===t?'selected':''}>${t}</option>`).join('')}</select>
       <label class="b" style="cursor:pointer;padding:8px 12px;font-size:14px;color:#0B0B0C">사진 고르기<input type="file" accept="image/*" multiple hidden onchange="qxPhoto(this)"></label></div>
@@ -1194,7 +1195,7 @@ scores(){
   const sc=D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date));
   const pr=latestProgress(sid);
   return bulkExamCard()+trendCard()+`<div class="card"><div class="row"><b>학생:</b><select onchange="S.scoreSid=this.value;render()">${stuOpts(sid)}</select></div></div>
-  <div class="card"><div class="row" style="justify-content:space-between;margin:0 0 10px"><h2 style="margin:0">성적 입력</h2><button class="b g" style="color:#0B0B0C" onclick="S.qxS='${sid}';goTab('dashboard');setTimeout(()=>{const e=document.getElementById('qxS');if(e)e.scrollIntoView({block:'center'})},200)">📷 시험지 사진으로 넣기</button></div><div class="row">
+  <div class="card"><div class="row" style="justify-content:space-between;margin:0 0 10px"><h2 style="margin:0">성적 입력</h2><button class="b g aiui" style="color:#0B0B0C" onclick="S.qxS='${sid}';goTab('dashboard');setTimeout(()=>{const e=document.getElementById('qxS');if(e)e.scrollIntoView({block:'center'})},200)">📷 시험지 사진으로 넣기</button></div><div class="row">
   <input type="date" id="cd" value="${today()}"><select id="ck">${EXK.map(k=>`<option>${k}</option>`).join('')}</select><select id="csem"><option value="1">1학기</option><option value="2" ${+today().slice(5,7)>=8?'selected':''}>2학기</option></select>
   <input id="cs" placeholder="과목" list="subjS" style="width:100px" value="${esc(subjDefault(sid))}"><datalist id="subjS">${subjList(sid).map(s=>`<option value="${esc(s)}">`).join('')}</datalist><input id="cn" placeholder="시험명 (예: 단원평가)"><input id="cv" type="number" placeholder="점수" style="width:80px">
   <button class="b" onclick="addScore()">추가</button></div>
@@ -1215,7 +1216,7 @@ _analysisPhoto(){
   const sid=auto?(S.anView&&D.students.some(s=>s.id===S.anView)?S.anView:D.students[0].id):(S.anSid&&D.students.some(s=>s.id===S.anSid)?S.anSid:D.students[0].id);if(!auto)S.anSid=sid;
   const list=D.analyses.filter(a=>a.sid===sid).sort((a,b)=>(b.id===S.anFocus)-(a.id===S.anFocus)||b.date.localeCompare(a.date));
   const top=weakTop(list,8);
-  return dailyLogCard()+`<div class="card"><h2>문제 풀이 사진 분석</h2>
+  return dailyLogCard()+`<div class="card aiui"><h2>문제 풀이 사진 분석</h2>
   ${AI.ok?'':`<p style="background:#fff3cd;border-radius:6px;padding:8px 10px;margin-top:0">${esc(AI.why)}</p>`}
   <div class="row"><select onchange="S.anSid=this.value;render()"><option value="__auto" ${auto?'selected':''}>🤖 자동 분류 (사진 속 이름으로)</option><optgroup label="학생 한 명">${D.students.map(s=>`<option value="${s.id}" ${!auto&&s.id===sid?'selected':''}>${esc(s.name)}</option>`).join('')}</optgroup></select>
   <input type="date" id="and" value="${S.anDate}" onchange="S.anDate=this.value">
@@ -1437,14 +1438,7 @@ message(){
 
 // ── 문제 풀이 사진 분석 (claude.ai 링크에서만: sample 기능으로 사진을 Claude에게 보냄) ──
 const AI={ok:false,max:0,sample:null,why:'claude.ai 링크(온라인 저장 주소)에서 열어야 사진 분석을 쓸 수 있습니다.'};
-// 홈 화면 앱(yeonbase.io.kr): Supabase 함수 ai-read가 Claude로 사진을 읽음(선생님 로그인 필요, 열쇠는 Supabase 비밀값)
-const AI_ERR={no_key:'사진 읽기 열쇠(ANTHROPIC_API_KEY)가 아직 Supabase에 없어요',not_teacher:'선생님 로그인이 필요해요',bad_key:'사진 읽기 열쇠가 맞지 않아요',refusal:'이 사진은 읽을 수 없다고 해요'};
-const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=no;r.readAsDataURL(b)});
-async function aiRemote(prompt,o){const images=await Promise.all(((o&&o.images)||[]).map(b64));
-  const r=await fetch(SB_URL+'/functions/v1/ai-read',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+await sbToken(),'Content-Type':'application/json'},body:JSON.stringify({prompt,images})});
-  let j;try{j=JSON.parse((await r.text()).trim())}catch(e){throw {code:'failed'}}
-  if(!j||!j.ok){const c=j&&j.code||'failed';if(AI_ERR[c])alert(AI_ERR[c]);throw {code:c}}return j.data}
-async function initAI(){if(!(window.claude&&claude.use)){if(SBMODE){AI.ok=true;AI.max=10;AI.sample={json:aiRemote,limits:async()=>({images:{maxCount:10}})}}return}AI.why='사진 분석 기능을 확인하는 중입니다…';
+async function initAI(){if(!(window.claude&&claude.use))return;AI.why='사진 분석 기능을 확인하는 중입니다…';
   let s=null;try{s=await claude.use('sample')}catch(e){}
   const lim=s?await s.limits().catch(()=>null):null;
   if(lim&&lim.images){AI.ok=true;AI.sample=s;AI.max=lim.images.maxCount}else AI.why='이 화면에서는 사진 분석을 쓸 수 없습니다. Claude 앱이나 claude.ai에서 링크를 열어 주세요.';
@@ -2546,7 +2540,7 @@ function lessonBox(date,t){const cur=D.lessons.find(l=>l.date===date&&l.key===t.
     ${cur&&cur.hwNote?`<div class="muted lsn-p">⚠ ${esc(cur.hwNote)}</div>`:''}
     ${cur&&cur.memo?`<div class="lsn-m"><b>📝 수업 기록</b> ${esc(cur.memo)}</div>`:''}
     <div class="row" style="margin:8px 0 0;gap:6px">${[['lesson','📷 수업 사진'],['hw','📷 숙제 사진']].map(([md,lb])=>`<label class="b g" style="padding:6px 12px;font-size:13px;cursor:pointer">${lb}<input type="file" accept="image/*" multiple hidden ${da.replace(/ onkeydown=.*$/,'')} onchange="lessonPhoto('${date}',this,'${md}')"></label>`).join('')}
-    <span class="muted" style="font-size:12px">${S.lsBusy===date+t.key?'⏳ 사진 읽는 중… 1분쯤 걸려요':'수업 사진(판서·수업한 교재 쪽) → 진도·수업 기록 / 숙제 사진(숙제로 내준 쪽·프린트·숙제 적은 칠판) → 숙제'}</span></div></div>`}
+    <span class="muted aiui" style="font-size:12px">${S.lsBusy===date+t.key?'⏳ 사진 읽는 중… 1분쯤 걸려요':'수업 사진(판서·수업한 교재 쪽) → 진도·수업 기록 / 숙제 사진(숙제로 내준 쪽·프린트·숙제 적은 칠판) → 숙제'}</span></div></div>`}
 // 클리닉은 개별 수업: 팀 진도·숙제 대신 학생마다 "한 것"을 D.clinics에 기록 (단어/클리닉 탭과 같은 데이터)
 function clinicBox(date,t){return `<div class="lsn"><label class="lsn-l">🩺 클리닉에서 한 것 <span class="muted" style="font-weight:400">· 개별 기록 (단어/클리닉 탭과 같이 저장)</span></label>
   ${t.studs.map(s=>{const c=D.clinics.find(x=>x.sid===s.id&&x.date===date);return `<div class="row" style="margin:4px 0;gap:6px"><span style="width:64px;font-weight:600;font-size:14px">${esc(s.name)}</span>
@@ -3086,7 +3080,7 @@ async function exportData(){const name='학습관리_백업_'+today()+'.json',tx
 function importData(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!d.students)throw 0;D=d;norm();S.msgText=null;save();render();alert('백업 파일 내용으로 바꿨습니다')}catch(e){alert('올바른 백업 파일이 아닙니다')}})}
 
 applySeed();promote();save();
-render();initOnline();initAI();
+if(SBMODE)document.body.classList.add('noai');render();initOnline();initAI();
 // PWA: 자기 주소(https)로 직접 열렸을 때만 서비스워커 등록 (아티팩트 iframe·file://에서는 건너뜀)
 // 휴대폰: 아래로 스크롤 → 접기(body.mini), 위로 스크롤·맨 위·접힌 메뉴 누르기 → 펼치기
 (function miniNav(){const mq=matchMedia('(max-width:760px) and (min-height:501px)');let y0=scrollY,acc=0;
