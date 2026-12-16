@@ -194,6 +194,8 @@ input[type=time]{min-width:142px;flex-shrink:0;box-sizing:border-box}
 .tc-r{flex-wrap:wrap}
 .tc-r .att{flex:none;display:flex;gap:4px}
 .tc-wl{flex-basis:100%;margin-top:-2px;min-width:0}
+.att-tb .tc-wl{margin-top:4px}
+.att-tb .tc-wd{white-space:normal;word-break:keep-all;border-radius:12px}
 .tc-wd{display:inline-block;font-size:12.5px;font-weight:600;color:#B4534F;background:#fff;border:1px solid #F1A19F;border-radius:999px;padding:1px 9px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 .tc-r .att button{min-width:52px;min-height:36px;font-size:14px;font-family:inherit}
 .tc-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EDEDEF;color:var(--brown)}
@@ -2649,9 +2651,9 @@ function attTeams(date,day){if(lsnFill(date))save();
     ...(clinicToday(date).length?[{key:'clinic',title:'클리닉',time:`${DAYS[dayIdx(date)]}요일 클리닉`,ids:clinicToday(date).map(s=>s.id)}]:[])]
     .map(t=>({...t,studs:t.ids.map(id=>D.students.find(s=>s.id===id)).filter(Boolean)})).filter(t=>t.studs.length);
   const inTeam=new Set(teams.flatMap(t=>t.studs.map(s=>s.id))),rest=D.students.filter(s=>!inTeam.has(s.id));
-  const row=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${day[s.id]===k?'on':''}" onclick="setAtt('${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
+  const row=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}${tcWord(s,date)}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${day[s.id]===k?'on':''}" onclick="setAtt('${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
   const cAt=sid=>{const c=D.clinics.find(x=>x.sid===sid&&x.date===date);return c?c.att||'present':''};
-  const crow=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${cAt(s.id)===k?'on':''}" onclick="setClinicAtt('${date}','${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
+  const crow=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}${tcWord(s,date)}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${cAt(s.id)===k?'on':''}" onclick="setClinicAtt('${date}','${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
   const head=t=>{const cl=t.key==='clinic',done=t.studs.filter(s=>cl?cAt(s.id):day[s.id]).length,ids=t.studs.map(s=>s.id).join(',');
     return `<div class="team-h"><div><b>${esc(t.title)}</b> <span class="muted">${esc(t.time)} · ${t.studs.length}명${cl?' · 클리닉 출결은 수업 출결과 따로 기록':''}</span></div>
     <div class="row" style="margin:0"><span class="tc-att ${done===t.studs.length?'full':''}">${cl?'클리닉 ':''}출결 ${done}/${t.studs.length}</span><button class="b g" onclick="${cl?`clinicAllIn('${date}','${ids}')`:`attIds('${ids}')`}">${cl?'클리닉 전원 출석':'팀 전원 출석'}</button></div></div>`};
