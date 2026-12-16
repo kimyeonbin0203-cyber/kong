@@ -191,6 +191,10 @@ input[type=time]{min-width:142px;flex-shrink:0;box-sizing:border-box}
 .team{scroll-margin-top:16px;transition:box-shadow .3s}.team.team-hl{box-shadow:0 0 0 3px #8DBBA5;border-radius:14px}
 .tc-roll{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);cursor:default}
 .tc-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;max-width:440px}
+.tc-r{flex-wrap:wrap}
+.tc-r .att{flex:none;display:flex;gap:4px}
+.tc-wl{flex-basis:100%;margin-top:-2px;min-width:0}
+.tc-wd{display:inline-block;font-size:12.5px;font-weight:600;color:#B4534F;background:#fff;border:1px solid #F1A19F;border-radius:999px;padding:1px 9px;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:top}
 .tc-r .att button{min-width:52px;min-height:36px;font-size:14px;font-family:inherit}
 .tc-badge{font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;background:#EDEDEF;color:var(--brown)}
 .tc-badge.live{background:var(--accent);color:var(--on-accent)}
@@ -1673,13 +1677,17 @@ function todayCard(date,classes){const n=new Date(),now=String(n.getHours()).pad
       <span class="tc-att ${done===studs.length&&studs.length?'full':''}" role="button" aria-expanded="${open}" title="출결 바로 체크" onclick="event.stopPropagation();S.tcOpen=S.tcOpen==='${t.id}'?'':'${t.id}';render()">출결 ${done}/${studs.length} ${open?'▴':'▾'}</span></div>
     <div class="tc-names">${cnt?names(t.sids)+` <span class="muted">· ${cnt}명</span>`:'전체 학생'} <span class="tc-go">진도·숙제 →</span></div>
     ${open?`<div class="tc-roll" onclick="event.stopPropagation()">
-      ${studs.map(x=>`<div class="tc-r"><b>${esc(x.name)}</b><span class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${att[x.id]===k?'on':''}" onclick="tcAtt('${date}','${x.id}','${k}')">${l}</button>`).join('')}</span></div>`).join('')}
+      ${studs.map(x=>`<div class="tc-r"><b>${esc(x.name)}</b><span class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${att[x.id]===k?'on':''}" onclick="tcAtt('${date}','${x.id}','${k}')">${l}</button>`).join('')}</span>${tcWord(x,date)}</div>`).join('')}
       <div class="row" style="margin:8px 0 0"><button class="b" onclick="tcAllPresent('${date}','${t.id}')">남은 학생 전원 출석</button><span class="muted" style="font-size:13px">잘못 누른 버튼은 다시 누르면 취소돼요</span></div></div>`:''}
     </div></div>`};
   return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">오늘 수업</h2><button class="b g" onclick="S.attDate=today();goTab('attendance');scrollTo(0,0)">출석표 보기</button></div>
   ${evs.length?`<div class="tc-evs">${evs.map(e=>`<span class="tc-ev" style="--c:${EVT[e.type]||'#868e96'}"><b>${esc(e.type)}</b>${esc(e.title)}${e.sids&&e.sids.length?` <span class="muted">· ${names(e.sids)}</span>`:''}</span>`).join('')}</div>`:''}
   ${classes.map(row).join('')||'<p class="muted" style="margin:0">오늘 시간표에 등록된 수업이 없습니다.</p>'}
   ${(cl=>cl.length?`<div class="tc" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')"><div class="tc-time" style="color:#C2605D">클리닉</div><div class="tc-body"><div class="tc-title">오늘 클리닉 <span class="tc-att">단어·클리닉 기록 →</span></div><div class="tc-names">${cl.map(s=>esc(s.name)).join(', ')} <span class="muted">· ${cl.length}명</span></div></div></div>`:'')(clinicToday(date))}</div>`}
+// 출결 펼침: 그날 단어시험(클리닉실에서 받은 것 포함) 범위·점수
+function tcWord(x,date){const w=D.words.find(v=>v.sid===x.id&&v.date===date);if(!w)return'';
+  const p=String(w.pass||'').trim(),sc=String(w.score||'').trim();
+  return `<div class="tc-wl"><span class="tc-wd" title="${esc(x.vocabBook||'')}">단어 ${esc(w.lesson||'-')}${sc?` · ${esc(sc)}`:''}${p?` · ${esc(p)}`:''}</span></div>`}
 function goTeam(date,key){S.attDate=date;goTab('attendance');setTimeout(()=>{const el=document.getElementById('team_'+key);if(el){el.scrollIntoView({block:'start'});el.classList.add('team-hl');setTimeout(()=>el.classList.remove('team-hl'),1800)}},150)}
 // 숙제 기한 = 낸 날 다음 수업(그 학생 시간표·보강). 2주 안에 수업이 없으면 7일 뒤
 function hwDue(t){if(t.due)return t.due;const k=t.sid+'|'+t.date;hwDue.c=hwDue.c||{};if(hwDue.c[k]&&hwDue.c[k].v===D.timetable.length+'|'+D.events.length)return hwDue.c[k].d;

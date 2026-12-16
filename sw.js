@@ -1,5 +1,5 @@
 ﻿// YeonBase ?쒕퉬?ㅼ썙而? ?붾㈃ ?뚯씪? ?ㅽ듃?뚰겕 ?곗꽑(??踰꾩쟾 諛붾줈 諛섏쁺), ?ㅽ봽?쇱씤?대㈃ ??ν빐 ??寃껋쑝濡??닿린
-const CACHE = 'kong-v195';
+const CACHE = 'kong-v196';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './student.html', './student.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.svg'];
 
 self.addEventListener('install', e => {
