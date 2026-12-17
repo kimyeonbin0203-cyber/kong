@@ -192,6 +192,7 @@ input[type=time]{min-width:142px;flex-shrink:0;box-sizing:border-box}
 .tc-roll{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);cursor:default}
 .tc-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;max-width:440px}
 .tc-r{flex-wrap:wrap}
+.clq-tw{margin-top:12px;padding-top:10px;border-top:1px solid #F0E6DA}.clq-tw summary{cursor:pointer;font-weight:700;color:#243233;font-size:14px}.clq-tw .clq{margin-top:10px}.clq h3{margin:0 0 8px;font-size:15px}.clq-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.clq-d{background:#FFF3EF;border-radius:12px;padding:8px 10px;min-width:0}.clq-d b{margin-right:6px}.clq-n{font-size:12.5px;color:#B4534F;font-weight:700}.clq-d>div{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.clq-d .badge{margin:0}
 .tc-r .att{flex:none;display:flex;gap:4px}
 .tc-wl{flex-basis:100%;margin-top:-2px;min-width:0}
 .att-tb .tc-wl{margin-top:4px}
@@ -786,7 +787,9 @@ async function sbLoadMarks(){if(MODE!=='online'||document.hidden||SBS.markBusy||
   try{const rows=await sbRest('GET','student_marks?select=sid,hid,wrong&limit=500');if(!rows||!rows.length)return;let ch=0;
     const nos=w=>(Array.isArray(w)?w:[]).map(x=>/^\d+$/.test(String(x))?+x:String(x));
     for(const r of rows){const h=D.handouts.find(x=>x.id===r.hid);
-      if(String(r.hid).startsWith('tk:')){const t=D.tasks.find(x=>x.id===r.hid.slice(3)&&x.sid===r.sid);
+      if(String(r.hid).startsWith('cl:')){const st=D.students.find(x=>x.id===r.sid),w=r.hid.slice(3);
+        if(st&&/^\d{4}-\d\d-\d\d$/.test(w)){const c=st.clinicReq=st.clinicReq||{},old=addDays(wkMon(today()),-63);c[w]=[...new Set((Array.isArray(r.wrong)?r.wrong:[]).map(Number).filter(n=>n>=0&&n<7))].sort();Object.keys(c).forEach(k=>{if(k<old)delete c[k]});ch++}}
+      else if(String(r.hid).startsWith('tk:')){const t=D.tasks.find(x=>x.id===r.hid.slice(3)&&x.sid===r.sid);
         if(t){t.wrong=nos(r.wrong);t.done=true;t.st='o';t.chkAt=t.chkAt||today();t.wrongAt=today();t.byStu=1;const a=hwApply(t);if(a){const e=D.analyses.find(x=>x.via===a.via&&x.sid===t.sid);if(e)e.byStu=1}ch++}}
       else if(h&&(h.sids||[]).includes(r.sid)&&(h.items||[]).length&&D.students.some(s=>s.id===r.sid)){const via='prn:'+h.id,a={...prnAnalysis(h,r.sid,Array.isArray(r.wrong)?r.wrong:[]),byStu:1},ex=D.analyses.find(x=>x.via===via&&x.sid===r.sid);
         if(ex)Object.assign(ex,a);else D.analyses.push({id:uid(),...a});
@@ -905,7 +908,8 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
     scores:D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,subject:x.subject||'',kind:x.kind||'',...(x.sem?{sem:x.sem}:{}),name:x.name||'',score:x.score,...(x.grade?{grade:x.grade}:{})})),
     progress:D.progress.filter(p=>p.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({date:p.date,subject:p.subject||'',unit:p.unit||'',percent:+p.percent||0})),
     lessons:D.lessons.filter(l=>(l.sids||[]).includes(sid)&&inR(l.date)&&(l.text||l.hw)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-40).map(l=>({date:l.date,title:l.title||'',text:l.text||'',...(l.hw?{hw:l.hw}:{})})),
-    tt:D.timetable.filter(c=>(c.sids&&c.sids.length?c.sids.includes(sid):true)).map(c=>({day:c.day,start:c.start||'',end:c.end||''})).concat(st.clinicDay!=null&&st.clinicDay!==''?[{day:+st.clinicDay,clinic:1}]:[]),
+    tt:D.timetable.filter(c=>(c.sids&&c.sids.length?c.sids.includes(sid):true)).map(c=>({day:c.day,start:c.start||'',end:c.end||''})).concat(clDays(st,today()).map(d=>({day:d,clinic:1}))),
+    ...(st.clinicDay!=null&&st.clinicDay!==''?{cd:+st.clinicDay}:{}),cr:(c=>{const m=wkMon(today()),o={};[m,addDays(m,7)].forEach(w=>{if(Array.isArray(c[w]))o[w]=c[w]});return o})(st.clinicReq||{}),
     words:D.words.filter(x=>x.sid===sid&&inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,lesson:x.lesson||'',score:x.score||'',...(x.pass?{pass:x.pass}:{})})),
     ...(st.vocabBook||st.vocabUnits?{vocab:{book:st.vocabBook||'',units:st.vocabUnits||''}}:{}),
     clinics:D.clinics.filter(x=>x.sid===sid&&inR(x.date)&&clCame(x)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,did:x.did||''})),
@@ -1183,7 +1187,7 @@ tasks(){
   ${Object.entries(bySid).map(([sid,ts])=>`<tr><td class="nm">${esc(sname(sid))}</td><td>${ts.map(t=>`<div class="tk-row"><label><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"> <span class="${t.done?'done':''}">${esc(t.title)}</span></label>${t.done&&t.byStu?' <span class="badge" style="background:#FCE1DE;color:#8E3B38">학생 체크</span>':''}${t.wrong?` <span class="badge" style="background:${t.wrong.length?'#FBE9E1;color:#c33':'#E7F5EA;color:#2F9E44'}">${t.wrong.length?`틀림 ${esc(t.wrong.join(' '))}`:'다 맞음'}</span>`:''}${t.via?` <span class="badge">${esc(t.via)}</span>`:''}<button class="x" onclick="delItem('tasks','${t.id}')" aria-label="삭제">삭제</button></div>`).join('')}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">숙제가 없습니다.</td></tr>'}
   </table></div>${kakaoCard()}`},
 words(){const date=S.wdDate||(S.wdDate=today()),grp=classGroups();
-  const clinicIds=D.students.filter(s=>s.clinicDay===dayIdx(date)).map(s=>s.id);
+  const clinicIds=clinicToday(date).map(s=>s.id);
   const todayIds=[...new Set([...D.timetable.filter(c=>c.day===dayIdx(date)).flatMap(c=>c.sids&&c.sids.length?c.sids:D.students.map(s=>s.id)),...clinicIds])];
   const key=S.wdGrp||'__today',ids=key==='__all'?D.students.map(s=>s.id):key==='__today'?(todayIds.length?todayIds:D.students.map(s=>s.id)):key.slice(6).split(',');
   const studs=ids.map(id=>D.students.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
@@ -1201,7 +1205,7 @@ words(){const date=S.wdDate||(S.wdDate=today()),grp=classGroups();
     <td style="text-align:center"><input type="checkbox" class="wd-c" ${clCame(b)?'checked':''}>${b&&b.att&&b.att!=='present'?` <span class="muted" style="font-size:12px">${ATTN[b.att]}</span>`:''}</td>
     <td><input class="wd-m" value="${esc(b?b.did:'')}" placeholder="예: 3과 본문 암기 검사, 오답 정리" style="width:100%;min-width:180px"></td></tr>`}).join('')||'<tr><td colspan=5 class="muted">학생이 없습니다.</td></tr>'}</table></div>
   <div class="row" style="margin-top:10px"><button class="b" onclick="saveWords()">저장</button><span class="muted" style="font-size:13px">강·점수를 비우면 단어시험 기록 안 함 · 클리닉에서 한 것을 쓰면 클리닉 체크가 자동으로 돼요 · 다시 저장하면 덮어써요</span></div></div>
-  ${weekWordCard(date)}`},
+  ${weekWordCard(date)}${clReqCard(date)}`},
 scores(){
   const sid=S.scoreSid||D.students[0].id;S.scoreSid=sid;
   const sc=D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date));
@@ -2391,7 +2395,17 @@ function saveWords(){const date=S.wdDate;let nw=0,nc=0;
     if(came){if(ci>=0){D.clinics[ci].did=did;if(D.clinics[ci].att==='absent')D.clinics[ci].att='present'}else D.clinics.push({id:uid(),sid,date,did,att:'present'});nc++}else if(ci>=0&&D.clinics[ci].att!=='absent')D.clinics.splice(ci,1)});
   save();render();alert(`단어시험 ${nw}명 · 클리닉 ${nc}명 저장`)}
 function setClinicDay(sid,v){const s=D.students.find(x=>x.id===sid);if(!s)return;if(v==='')delete s.clinicDay;else s.clinicDay=+v;save();render()}
-const clinicToday=ds=>D.students.filter(s=>s.clinicDay===dayIdx(ds));
+// 클리닉 신청제(2026-12-17): 학생이 다음 주 요일을 신청(student_marks hid 'cl:'+그 주 월요일) → s.clinicReq{월요일:[요일]}. 신청한 주는 신청 요일, 아니면 고정 요일(clinicDay)
+const wkMon=ds=>addDays(ds,-dayIdx(ds));
+function clDays(s,ds){const r=(s.clinicReq||{})[wkMon(ds)];if(Array.isArray(r))return r;return s.clinicDay!=null&&s.clinicDay!==''?[+s.clinicDay]:[]}
+const clinicToday=ds=>D.students.filter(s=>clDays(s,ds).includes(dayIdx(ds)));
+function clReqCard(date){const tw=wkMon(date),nw=addDays(tw,7),fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`;
+  const wk=w=>{const by=DAYS.map(()=>[]),none=[];D.students.forEach(s=>{const r=(s.clinicReq||{})[w];if(Array.isArray(r))r.forEach(i=>by[i]&&by[i].push(s));else none.push(s)});return{by,none}};
+  const box=(w,title)=>{const{by,none}=wk(w);return `<div class="clq"><h3>${title} <span class="muted" style="font-weight:500;font-size:12.5px">${fm(w)}(월) ~ ${fm(addDays(w,6))}(일)</span></h3>
+    <div class="clq-g">${DAYS.map((d,i)=>by[i].length||i<6?`<div class="clq-d"><b>${d}</b><span class="clq-n">${by[i].length}명</span><div>${by[i].map(s=>`<span class="badge">${esc(s.name)}</span>`).join(' ')||'<span class="muted">-</span>'}</div></div>`:'').join('')}</div>
+    <p class="muted" style="margin:8px 0 0;font-size:13px">신청 안 함 ${none.length}명${none.length?`: ${none.map(s=>esc(s.name)+(s.clinicDay!=null&&s.clinicDay!==''?`(고정 ${DAYS[s.clinicDay]})`:'')).join(', ')}`:''}</p></div>`};
+  return `<div class="card"><h2>클리닉 신청 현황</h2><p class="muted" style="margin:-4px 0 10px;font-size:13px">학생이 학생 화면 요약 탭에서 다음 주 클리닉 요일을 고르면 1분 안에 여기로 들어와요. 신청한 주는 신청 요일이 그 주 클리닉 날이 돼요(오늘 클리닉·알림에도 반영).</p>
+  ${box(nw,'다음 주')}<details class="clq-tw"><summary>이번 주 신청 보기</summary>${box(tw,'이번 주')}</details></div>`}
 const weekOf=ds=>{const s=addDays(ds,-dayIdx(ds));return[s,addDays(s,6)]};
 function weekWordCard(date){const[ws,we]=weekOf(date),inW=x=>x.date>=ws&&x.date<=we;
   const rows=D.students.map(s=>{const wd=D.words.filter(x=>x.sid===s.id&&inW(x)).sort((a,b)=>a.date.localeCompare(b.date)),cl=D.clinics.filter(x=>x.sid===s.id&&inW(x)&&clCame(x));return{s,wd,cl}});

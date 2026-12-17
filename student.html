@@ -159,6 +159,12 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .pa-n{background:none;color:#5F6B6B;font-size:14px;padding:12px;margin-top:4px}
 @keyframes paF{from{opacity:0}to{opacity:1}}@keyframes paU{from{transform:translateY(24px)}to{transform:none}}
 @media (prefers-reduced-motion:reduce){.pa-bg,.pa{animation:none}}
+.crc{padding:14px 18px}.crh{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.crh small{font-size:12.5px;color:#5F6B6B;font-weight:600}
+.crs{margin:6px 0 10px;font-size:13.5px;color:#1F6B45}.crs.no{color:#8E3B38}.crt{margin:8px 0 0;font-size:12.5px;color:#5F6B6B}
+.crd{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.crd button{appearance:none;-webkit-appearance:none;border:1px solid #E7DED3;background:#fff;color:#243233;font:inherit;font-size:15px;font-weight:700;border-radius:12px;min-height:44px;padding:0;cursor:pointer;touch-action:manipulation;min-width:0}
+.crd button.on{background:#E8817E;border-color:#E8817E;color:#243233}.crd button:disabled{opacity:.6}.crd button:active,.crsv:active{transform:scale(.94)}
+.crsv{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#243233;color:#FFF8EE;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:44px;width:100%;margin-top:10px;cursor:pointer;touch-action:manipulation}.crsv:disabled{background:#D9D2C8;color:#5F6B6B;cursor:default}
+.crd button:focus-visible,.crsv:focus-visible{outline:3px solid #243233;outline-offset:2px}
 .pushc{padding:14px 18px}.pushc p{margin:6px 0 0;font-size:13.5px;color:#4F5A5A;line-height:1.5}.pushc .pr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .pushc .pr small{display:block;font-size:12.5px;color:#5F6B6B;font-weight:500;margin-top:2px}.pushc.on{background:#FFF3EF}.pushc .pm{color:#B4534F;font-weight:600}.pbs{display:flex;gap:6px}
 .pushc button.pb{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#243233;color:#FFFFFF;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:42px;cursor:pointer;touch-action:manipulation}
@@ -519,12 +525,31 @@ function pushCard(d){if(PV)return'';
   if(st==='on')return `<div class="card pushc on"><div class="pr"><span>🔔 알림 켜짐</span><span class="pbs"><button type="button" class="pb2" onclick="pushTest()">테스트</button><button type="button" class="pb2" onclick="pushOff()">끄기</button></span></div>${msg}</div>`;
   if(st==='denied')return `<div class="card pushc"><b>🔔 알림이 꺼져 있어요</b><p>휴대폰 설정에서 이 앱(또는 브라우저)의 알림을 <b>허용</b>으로 바꾸면 숙제 등록·수업 전날·수업 30분 전·클리닉 날에 알려줘요.</p></div>`;
   return `<div class="card pushc"><div class="pr"><span><b>🔔 알림</b><small>숙제 등록, 수업 전날, 수업 30분 전, 클리닉 날에 알려줄게요</small></span><button type="button" class="pb" onclick="pushOn()"${st==='busy'?' disabled':''}>${st==='busy'?'켜는 중…':'알림 켜기'}</button></div>${msg}</div>`}
+// 클리닉 신청제(2026-12-17): 다음 주 클리닉 요일 고르기 → student_marks hid 'cl:'+다음 주 월요일 → 선생님 앱이 1분 안에 반영
+const addD=(ds,k)=>{const[y,m,d]=ds.split('-').map(Number),x=new Date(y,m-1,d+k);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+const monOf=ds=>{const[y,m,d]=ds.split('-').map(Number);return addD(ds,-((new Date(y,m-1,d).getDay()+6)%7))};
+const CRD='월화수목금토일';
+function crCard(d){const tw=monOf(today()),nw=addD(tw,7),k='cl:'+nw,pend=(ST.marks||{})[k],got=(d.cr||{})[nw],saved=pend||got;
+  if(!ST.cr||ST.cr.w!==nw)ST.cr={w:nw,sel:(saved||[]).map(Number)};
+  const sel=ST.cr.sel,fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`,same=saved&&saved.map(Number).sort().join()===sel.slice().sort().join();
+  const thisW=(d.tt||[]).filter(c=>c.clinic).map(c=>c.day).sort();
+  const st=saved?`<p class="crs">${pend?'신청했어요 · 선생님 반영 전':'신청 완료 ✔'} · <b>${saved.map(i=>CRD[i]).join('·')}</b></p>`:'<p class="crs no">아직 신청 안 했어요. 갈 요일을 골라 주세요</p>';
+  return `<div class="card crc"><div class="crh"><b>🗓 다음 주 클리닉 신청</b><small>${fm(nw)}(월) ~ ${fm(addD(nw,6))}(일)</small></div>${st}
+  <div class="crd" role="group" aria-label="클리닉 요일">${[0,1,2,3,4,5].map(i=>`<button type="button" class="${sel.includes(i)?'on':''}" aria-pressed="${sel.includes(i)}" onclick="crTog(${i})"${PV?' disabled':''}>${CRD[i]}</button>`).join('')}</div>
+  ${PV?'':`<button type="button" class="crsv" onclick="crSave()"${ST.cr.busy||!sel.length||same?' disabled':''}>${ST.cr.busy?'저장 중…':same?'신청한 그대로예요':saved?'바꾼 요일로 다시 신청':'신청하기'}</button>`}
+  ${thisW.length?`<p class="crt">이번 주 클리닉: ${thisW.map(i=>CRD[i]).join('·')}요일</p>`:''}</div>`}
+function crTog(i){const c=ST.cr;if(!c||c.busy||PV)return;c.sel=c.sel.includes(i)?c.sel.filter(x=>x!==i):[...c.sel,i].sort();render()}
+async function crSave(){const c=ST.cr;if(!c||c.busy||PV||!c.sel.length)return;c.busy=1;render();
+  try{const tk=await token();await req(SB_URL+'/rest/v1/student_marks?on_conflict=sid,hid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
+      body:JSON.stringify({sid:ST.prof.sid,hid:'cl:'+c.w,wrong:c.sel,at:new Date().toISOString()})});
+    (ST.marks=ST.marks||{})['cl:'+c.w]=c.sel.slice();c.busy=0;render();toast(`클리닉 신청했어요 ✔\n다음 주 ${c.sel.map(i=>CRD[i]).join('·')}요일`)}
+  catch(e){c.busy=0;render();toast('신청을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요',1)}}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
   const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
   const ls=sc[0],ty=typeStats(d.analyses||[]).map(t=>({...t,r:pct(t.correct,t.total)}));
   const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.filter(t=>t.type!=='기타').sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
-  return `${todayCard(d)}${pushCard(d)}<div class="bento">
+  return `${todayCard(d)}${pushCard(d)}${crCard(d)}<div class="bento">
     <div class="tile lav w2" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기"><div style="display:flex;flex-direction:column;gap:6px"><span>${+m.slice(5)}월 출석</span><b>${ar!=null?ar+'%':'-'}</b><small>${an2?`수업 ${an2}회 중 ${ap+al}회 출석`:'아직 기록 없음'}</small></div>
       <svg class="ring" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="none" stroke="#FFFFFF" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#E8817E" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} 214" transform="rotate(-90 43 43)"${dash?'':' opacity="0"'}/></svg></div>
     <div class="tile peach" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><span>숙제 완료</span><b>${s.hn?`${s.hd}<i> / ${s.hn}</i>`:'-'}</b><small>${p.length?`밀린 숙제 ${p.length}개`:'밀린 숙제 없음'}</small></div>
