@@ -218,6 +218,8 @@ input[type=time]{min-width:142px;flex-shrink:0;box-sizing:border-box}
 .lsn-m{font-size:13px;margin-top:8px;padding:8px 10px;background:#fff;border:1px solid #E8E8EA;border-radius:8px;line-height:1.55}
 .team-h{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px dashed var(--line)}
 .team .tc-att{margin-left:0}
+.ax-card{background:#FFF3EF;border-style:dashed}.ax-row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.ax-row select{flex:1 1 140px;min-width:0;color:#243233;background:#fff}.ax-row .b{flex:0 0 auto}
+.ax-tag{margin-left:6px;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid #E8817E;background:#FCE1DE;color:#B4534F!important;cursor:pointer;font-weight:600}
 .team:not(.rest) .att-tb .badge{display:none}
 .team-h .b{min-height:34px;padding:6px 12px;font-size:13px}
 .att-tb td{padding:7px 4px;border-bottom:1px solid #EFEFF1}.att-tb tr:last-child td{border-bottom:none}
@@ -596,7 +598,7 @@ function norm(){['students','tasks','scores','progress','timetable','events','an
     {school:'내동중',grades:'1,2,3',pub:'동아',author:'윤정미'},{school:'원신흥중',grades:'1,2,3',pub:'능률',author:'김기택'},{school:'둔산중',grades:'1,2,3',pub:'능률',author:'김기택'},
     {school:'한밭고',grades:'1',pub:'비상',author:'홍민표'},{school:'한밭고',grades:'2',pub:'능률',author:'오선영'},
     {school:'도안고',grades:'2',pub:'미래엔',author:'김성연'},{school:'유성고',grades:'2',pub:'미래엔',author:'김성연'},{school:'서대전여고',grades:'2',pub:'지학사',author:'신상근'}];
-  ['attendance','comments','settings'].forEach(k=>{if(!D[k]||typeof D[k]!=='object')D[k]={}});
+  ['attendance','comments','settings','attAdd'].forEach(k=>{if(!D[k]||typeof D[k]!=='object')D[k]={}});
   D.timetable.forEach(t=>{if(!Array.isArray(t.sids))t.sids=[]});D.events.forEach(e=>{if(!Array.isArray(e.sids))e.sids=[]})}
 norm();
 // 학원 시간표(2026-12 받은 손글씨 시간표, 고3반 제외) — 한 번만 적용, 같은 이름 학생은 재사용
@@ -653,6 +655,8 @@ const MONTHLY=['tasks','scores','progress','events','analyses','handouts','words
 function toDocs(d){const o={students:{v:d.students},timetable:{v:d.timetable},settings:{v:d.settings}};
   const obj=(id)=>o[id]=o[id]||{v:{}},arr=(id)=>o[id]=o[id]||{v:[]};
   Object.entries(d.attendance).forEach(([dt,v])=>{if(v&&Object.keys(v).length)obj('att_'+dt.slice(0,7)).v[dt]=v});
+  // 일정에 없이 온 학생 {날짜:{팀키:[학생id]}} → attadd_YYYY-MM
+  Object.entries(d.attAdd||{}).forEach(([dt,v])=>{if(v&&Object.keys(v).length)obj('attadd_'+dt.slice(0,7)).v[dt]=v});
   Object.entries(d.comments).forEach(([k,v])=>{if(v)obj('comments_'+(k.split('|')[1]||'x')).v[k]=v});
   // 분석 기록은 길어서 날짜+학생별 문서로 나눔 (analyses_YYYY-MM-DD_<학생id>)
   MONTHLY.forEach(k=>d[k].forEach(x=>arr(k+'_'+(k==='analyses'?(String(x.date||'')||'x')+'_'+x.sid:(String(x.date||'').slice(0,7)||'x'))).v.push(x)));
@@ -661,10 +665,10 @@ function toDocs(d){const o={students:{v:d.students},timetable:{v:d.timetable},se
   // 학교 기출 분석은 시험마다 문서 하나 (exam_<id>)
   d.exams.forEach(e=>{o['exam_'+e.id]={v:[e]}});
   return o}
-function fromDocs(map){const d={students:[],attendance:{},tasks:[],scores:[],progress:[],comments:{},timetable:[],events:[],analyses:[],passages:[],handouts:[],words:[],clinics:[],lessons:[],exams:[],settings:{}};
+function fromDocs(map){const d={students:[],attendance:{},attAdd:{},tasks:[],scores:[],progress:[],comments:{},timetable:[],events:[],analyses:[],passages:[],handouts:[],words:[],clinics:[],lessons:[],exams:[],settings:{}};
   Object.entries(map).forEach(([id,b])=>{const v=b&&b.v;if(v==null)return;
     if(id==='students'||id==='timetable'||id==='settings')d[id]=v;
-    else{const p=id.split('_')[0];if(p==='att')Object.assign(d.attendance,v);else if(p==='comments')Object.assign(d.comments,v);else if(p==='exam'&&Array.isArray(v))d.exams.push(...v);else if((MONTHLY.includes(p)||p==='passages')&&Array.isArray(v))d[p].push(...v)}});
+    else{const p=id.split('_')[0];if(p==='att')Object.assign(d.attendance,v);else if(p==='attadd')Object.assign(d.attAdd,v);else if(p==='comments')Object.assign(d.comments,v);else if(p==='exam'&&Array.isArray(v))d.exams.push(...v);else if((MONTHLY.includes(p)||p==='passages')&&Array.isArray(v))d[p].push(...v)}});
   return d}
 function setSync(k,extra){const el=$('sync');if(!el)return;
   const T={local:'💾 이 기기에만 저장',connecting:'☁ 연결 중…',ok:'☁ 온라인 저장됨',saving:'☁ 저장 중…',
@@ -1120,7 +1124,7 @@ dashboard(){
   ${stat('전체 학생',D.students.length+'명','등록됨')}
   ${stat('출석 · 지각',`${count('present')}<i>/</i>${count('late')}`,'오늘')}
   ${stat('결석',count('absent')+'명','오늘',count('absent')?'warn':'')}
-  ${(cl=>`<div class="bt bt-stat"><div class="card bstat bcl" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')" onkeydown="if(event.key==='Enter')this.click()"><span>오늘 클리닉</span><b>${cl.length}명</b><small>${cl.length?cl.map(s=>[clTime(s,date),s]).sort((x,y)=>(x[0]||'99').localeCompare(y[0]||'99')).map(([t,s])=>`<i>${esc(s.name)}${t?` <em>${esc(t)}</em>`:''}</i>`).join(', '):'오늘은 없어요'}</small></div></div>`)(clinicToday(date))}
+  ${(cl=>`<div class="bt bt-stat"><div class="card bstat bcl" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')" onkeydown="if(event.key==='Enter')this.click()"><span>오늘 클리닉</span><b>${cl.length}명</b><small>${cl.length?cl.map(s=>[clTime(s,date),s]).sort((x,y)=>(x[0]||'99').localeCompare(y[0]||'99')).map(([t,s])=>`<i>${esc(s.name)}${t?` <em>${esc(t)}</em>`:''}</i>`).join(', '):'오늘은 없어요'}</small></div></div>`)(clinicStuOn(date))}
   ${!D.students.length?'<div class="bt bt-note"><div class="card">학생을 등록하면 출결과 숙제 현황을 확인할 수 있습니다. <button class="b" onclick="goTab(\'students\')">학생 등록</button></div></div>':''}
   <div class="bt bt-today">${todayCard(date,classes)}</div>
   <div class="bt bt-cal">${twoWeeks()}</div>
@@ -1188,7 +1192,7 @@ tasks(){
   ${Object.entries(bySid).map(([sid,ts])=>`<tr><td class="nm">${esc(sname(sid))}</td><td>${ts.map(t=>`<div class="tk-row"><label><input type="checkbox" ${t.done?'checked':''} onchange="toggleTask('${t.id}')"> <span class="${t.done?'done':''}">${esc(t.title)}</span></label>${t.done&&t.byStu?' <span class="badge" style="background:#FCE1DE;color:#8E3B38">학생 체크</span>':''}${t.wrong?` <span class="badge" style="background:${t.wrong.length?'#FBE9E1;color:#c33':'#E7F5EA;color:#2F9E44'}">${t.wrong.length?`틀림 ${esc(t.wrong.join(' '))}`:'다 맞음'}</span>`:''}${t.via?` <span class="badge">${esc(t.via)}</span>`:''}<button class="x" onclick="delItem('tasks','${t.id}')" aria-label="삭제">삭제</button></div>`).join('')}</td></tr>`).join('')||'<tr><td colspan=2 class="muted">숙제가 없습니다.</td></tr>'}
   </table></div>${kakaoCard()}`},
 words(){const date=S.wdDate||(S.wdDate=today()),grp=classGroups();
-  const clinicIds=clinicToday(date).map(s=>s.id);
+  const clinicIds=clinicIdsOn(date);
   const todayIds=[...new Set([...D.timetable.filter(c=>c.day===dayIdx(date)).flatMap(c=>c.sids&&c.sids.length?c.sids:D.students.map(s=>s.id)),...clinicIds])];
   const key=S.wdGrp||'__today',ids=key==='__all'?D.students.map(s=>s.id):key==='__today'?(todayIds.length?todayIds:D.students.map(s=>s.id)):key.slice(6).split(',');
   const studs=ids.map(id=>D.students.find(s=>s.id===id)).filter(Boolean).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
@@ -1691,7 +1695,7 @@ function todayCard(date,classes){const n=new Date(),now=String(n.getHours()).pad
   return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">오늘 수업</h2><button class="b g" onclick="S.attDate=today();goTab('attendance');scrollTo(0,0)">출석표 보기</button></div>
   ${evs.length?`<div class="tc-evs">${evs.map(e=>`<span class="tc-ev" style="--c:${EVT[e.type]||'#868e96'}"><b>${esc(e.type)}</b>${esc(e.title)}${e.sids&&e.sids.length?` <span class="muted">· ${names(e.sids)}</span>`:''}</span>`).join('')}</div>`:''}
   ${classes.map(row).join('')||'<p class="muted" style="margin:0">오늘 시간표에 등록된 수업이 없습니다.</p>'}
-  ${(cl=>cl.length?`<div class="tc" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')"><div class="tc-time" style="color:#C2605D">클리닉</div><div class="tc-body"><div class="tc-title">오늘 클리닉 <span class="tc-att">단어·클리닉 기록 →</span></div><div class="tc-names">${cl.map(s=>[clTime(s,date),s]).sort((x,y)=>(x[0]||'99').localeCompare(y[0]||'99')).map(([t,s])=>esc(s.name)+(t?` <span class="clq-t">${esc(t)}</span>`:'')).join(', ')} <span class="muted">· ${cl.length}명</span></div></div></div>`:'')(clinicToday(date))}</div>`}
+  ${(cl=>cl.length?`<div class="tc" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')"><div class="tc-time" style="color:#C2605D">클리닉</div><div class="tc-body"><div class="tc-title">오늘 클리닉 <span class="tc-att">단어·클리닉 기록 →</span></div><div class="tc-names">${cl.map(s=>[clTime(s,date),s]).sort((x,y)=>(x[0]||'99').localeCompare(y[0]||'99')).map(([t,s])=>esc(s.name)+(t?` <span class="clq-t">${esc(t)}</span>`:'')).join(', ')} <span class="muted">· ${cl.length}명</span></div></div></div>`:'')(clinicStuOn(date))}</div>`}
 // 출결 펼침: 그날 단어시험(클리닉실에서 받은 것 포함) 범위·점수
 function tcWord(x,date){const w=D.words.find(v=>v.sid===x.id&&v.date===date);if(!w)return'';
   let u=String(w.lesson||'').trim(),p=String(w.pass||'').trim();const m=u.match(/(?:\s+|\s*[·,\/(]\s*)(pass|통과|ok|fail|불통과|미통과|재시험|탈락)\s*\)?\s*$/i);
@@ -2674,19 +2678,41 @@ function attTeams(date,day){if(lsnFill(date))save();
   const teams=[...D.timetable.filter(t=>t.day===dayIdx(date)).sort((a,b)=>a.start.localeCompare(b.start))
       .map(t=>({key:'c'+t.id,title:t.title,time:`${t.start}${t.end?'~'+t.end:''}`,ids:t.sids&&t.sids.length?t.sids:D.students.map(s=>s.id)})),
     ...D.events.filter(e=>e.date===date&&e.sids&&e.sids.length).map(e=>({key:'e'+e.id,title:e.title,time:e.type,ids:e.sids})),
-    ...(clinicToday(date).length?[{key:'clinic',title:'클리닉',time:`${DAYS[dayIdx(date)]}요일 클리닉`,ids:clinicToday(date).map(s=>s.id)}]:[])]
+    ...(clinicIdsOn(date).length?[{key:'clinic',title:'클리닉',time:`${DAYS[dayIdx(date)]}요일 클리닉`,ids:clinicToday(date).map(s=>s.id)}]:[])]
+    .map(t=>{const ex=attEx(date,t.key).filter(i=>!t.ids.includes(i));return{...t,ex,ids:[...t.ids,...ex]}})
     .map(t=>({...t,studs:t.ids.map(id=>D.students.find(s=>s.id===id)).filter(Boolean)})).filter(t=>t.studs.length);
   const inTeam=new Set(teams.flatMap(t=>t.studs.map(s=>s.id))),rest=D.students.filter(s=>!inTeam.has(s.id));
-  const row=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}${tcWord(s,date)}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${day[s.id]===k?'on':''}" onclick="setAtt('${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
+  let curT=null;const exTag=s=>curT&&(curT.ex||[]).includes(s.id)?`<button class="ax-tag" onclick="attExDel('${date}','${esc(curT.key)}','${s.id}')" title="이날만 추가한 학생 · 누르면 빼기">추가 ✕</button>`:'';
+  const row=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}${exTag(s)}${tcWord(s,date)}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${day[s.id]===k?'on':''}" onclick="setAtt('${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
   const cAt=sid=>{const c=D.clinics.find(x=>x.sid===sid&&x.date===date);return c?c.att||'present':''};
-  const crow=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}${tcWord(s,date)}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${cAt(s.id)===k?'on':''}" onclick="setClinicAtt('${date}','${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
+  const crow=s=>`<tr><td class="nm">${esc(s.name)}${s.grade?`<span class="badge">${esc(s.grade)}</span>`:''}${exTag(s)}${tcWord(s,date)}</td><td class="att">${[['present','출석'],['late','지각'],['absent','결석']].map(([k,l])=>`<button class="${k} ${cAt(s.id)===k?'on':''}" onclick="setClinicAtt('${date}','${s.id}','${k}')">${l}</button>`).join('')}</td></tr>`;
   const head=t=>{const cl=t.key==='clinic',done=t.studs.filter(s=>cl?cAt(s.id):day[s.id]).length,ids=t.studs.map(s=>s.id).join(',');
     return `<div class="team-h"><div><b>${esc(t.title)}</b> <span class="muted">${esc(t.time)} · ${t.studs.length}명${cl?' · 클리닉 출결은 수업 출결과 따로 기록':''}</span></div>
     <div class="row" style="margin:0"><span class="tc-att ${done===t.studs.length?'full':''}">${cl?'클리닉 ':''}출결 ${done}/${t.studs.length}</span><button class="b g" onclick="${cl?`clinicAllIn('${date}','${ids}')`:`attIds('${ids}')`}">${cl?'클리닉 전원 출석':'팀 전원 출석'}</button></div></div>`};
   return `${teams.length?'':`<p class="muted" style="margin:0 0 8px">이날은 시간표에 수업이 없어요.</p>`}
-  ${teams.map(t=>`<div class="team" id="team_${esc(t.key)}">${head(t)}<table class="att-tb">${t.studs.map(t.key==='clinic'?crow:row).join('')}</table>${t.key==='clinic'?clinicBox(date,t):lessonBox(date,t)}</div>`).join('')}
+  ${teams.map(t=>{curT=t;const h=`<div class="team" id="team_${esc(t.key)}">${head(t)}<table class="att-tb">${t.studs.map(t.key==='clinic'?crow:row).join('')}</table>${t.key==='clinic'?clinicBox(date,t):lessonBox(date,t)}</div>`;curT=null;return h}).join('')}
+  ${attExCard(date,teams)}
   ${rest.length?(teams.length?`<details class="team rest"><summary><b>수업 없는 학생</b> <span class="muted">${rest.length}명 · 눌러서 펼치기</span></summary><table class="att-tb">${rest.map(row).join('')}</table></details>`
     :`<table class="att-tb">${rest.map(row).join('')}</table>`):''}`}
+// 일정에 없이 온 학생(2026-12-17): D.attAdd{날짜:{팀키:[학생id]}} — 그날 그 팀(수업·보강·클리닉)에만 끼워 넣고 출석 처리
+function attEx(date,key){return((D.attAdd||{})[date]||{})[key]||[]}
+function clinicStuOn(date){return clinicIdsOn(date).map(id=>D.students.find(s=>s.id===id))}
+function clinicIdsOn(date){return[...new Set([...clinicToday(date).map(s=>s.id),...attEx(date,'clinic')])].filter(id=>D.students.some(s=>s.id===id))}
+function attExCard(date,teams){const opts=[...teams.filter(t=>t.key!=='clinic').map(t=>[t.key,`${t.title} (${t.time})`]),['clinic','클리닉']];
+  const ss=D.students.slice().sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  return `<div class="team ax-card"><div class="team-h" style="border:0;padding:0"><div><b>＋ 일정에 없이 온 학생</b> <span class="muted">이날만 골라 넣은 반에 추가하고 출석으로 체크해요</span></div></div>
+  <div class="ax-row"><select id="axS"><option value="">학생 고르기</option>${ss.map(s=>`<option value="${s.id}">${esc(s.name)}${s.grade?' · '+esc(s.grade):''}</option>`).join('')}</select>
+  <select id="axT">${opts.map(([k,l])=>`<option value="${esc(k)}" ${k===S.axT?'selected':''}>${esc(l)}</option>`).join('')}</select>
+  <button class="b" onclick="attExAdd('${date}')">추가·출석</button></div></div>`}
+function attExAdd(date){const sid=$('axS').value,key=$('axT').value;if(!sid)return alert('학생을 골라 주세요');S.axT=key;
+  const a=D.attAdd=D.attAdd||{},d=a[date]=a[date]||{},l=d[key]=d[key]||[];if(!l.includes(sid))l.push(sid);
+  if(key==='clinic'){if(!D.clinics.some(x=>x.sid===sid&&x.date===date))D.clinics.push({id:uid(),sid,date,did:'',att:'present'})}
+  else{const t=D.attendance[date]=D.attendance[date]||{};if(!t[sid])t[sid]='present'}
+  save();render();setTimeout(()=>{const el=document.getElementById('team_'+key);if(el)el.scrollIntoView({block:'center'})},50)}
+function attExDel(date,key,sid){const d=(D.attAdd||{})[date];if(!d||!d[key])return;d[key]=d[key].filter(x=>x!==sid);if(!d[key].length)delete d[key];if(!Object.keys(d).length)delete D.attAdd[date];
+  if(key==='clinic'){const c=D.clinics.find(x=>x.sid===sid&&x.date===date&&!x.did);if(c)D.clinics.splice(D.clinics.indexOf(c),1)}
+  else if(!Object.values(d).some(l=>l.includes(sid))&&!D.timetable.some(t=>t.day===dayIdx(date)&&(!t.sids.length||t.sids.includes(sid)))){const t=D.attendance[date];if(t)delete t[sid]}
+  save();render()}
 function attIds(ids){const d=D.attendance[S.attDate]=D.attendance[S.attDate]||{};ids.split(',').forEach(id=>{if(!d[id])d[id]='present'});save();render()}
 function moveAttDay(k){const[y,m,d]=S.attDate.split('-').map(Number),x=new Date(y,m-1,d+k);S.attDate=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;render()}
 function moveAttMonth(k){let[y,m]=S.attDate.slice(0,7).split('-').map(Number);m+=k;if(m<1){m=12;y--}if(m>12){m=1;y++}S.attDate=`${y}-${String(m).padStart(2,'0')}-01`;render()}
