@@ -539,7 +539,7 @@ function crOpts(d,day){const w=CRW[day];if(!w)return[];const cls=(d.tt||[]).filt
   for(let m=w[0]*60;m<w[1]*60||day<5&&m===w[1]*60;m+=30){const t=`${String(m/60|0).padStart(2,'0')}:${m%60?'30':'00'}`,busy=cls.some(c=>{const a=hm(c.start),b=c.end?hm(c.end):a+90;return m+30>a&&m<b});o.push({t,busy})}
   return o}
 const crTxt=a=>a.map(crP).sort((x,y)=>x.d-y.d).map(x=>CRD[x.d]+(x.t?' '+x.t:'')).join(', ');
-function crCard(d){const tw=monOf(today()),nw=addD(tw,7),k='cl:'+nw,pend=(ST.marks||{})[k],got=(d.cr||{})[nw],saved=pend||got;
+function crCard(d){if(!/^(중3|고)/.test(String(d.grade||'').trim()))return '';const tw=monOf(today()),nw=addD(tw,7),k='cl:'+nw,pend=(ST.marks||{})[k],got=(d.cr||{})[nw],saved=pend||got;
   if(!ST.cr||ST.cr.w!==nw)ST.cr={w:nw,sel:(saved||[]).map(x=>{const p=crP(x);return p.d+'@'+p.t})};
   const sel=ST.cr.sel.map(crP).sort((a,b)=>a.d-b.d),fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`,key=a=>a.map(x=>{const p=crP(x);return p.d+'@'+p.t}).sort().join();
   const same=saved&&key(saved)===key(ST.cr.sel),noT=sel.some(x=>!x.t||!crOpts(d,x.d).some(o=>o.t===x.t&&!o.busy)),on=i=>sel.some(x=>x.d===i),full=i=>!crOpts(d,i).some(o=>!o.busy);

@@ -2400,15 +2400,17 @@ function setClinicDay(sid,v){const s=D.students.find(x=>x.id===sid);if(!s)return
 const wkMon=ds=>addDays(ds,-dayIdx(ds));
 // 신청 항목: 요일 숫자 또는 '요일@시간'(예 '1@16:30')
 const clP=x=>{const[a,b]=String(x).split('@');return{d:parseInt(a),t:/^\d{1,2}:\d\d$/.test(b||'')?b:''}};
-const clTime=(s,ds)=>{const r=(s.clinicReq||{})[wkMon(ds)];const x=Array.isArray(r)&&r.map(clP).find(x=>x.d===dayIdx(ds));return x?x.t:''};
-function clDays(s,ds){const r=(s.clinicReq||{})[wkMon(ds)];if(Array.isArray(r))return r.map(x=>clP(x).d);return s.clinicDay!=null&&s.clinicDay!==''?[+s.clinicDay]:[]}
+const clTime=(s,ds)=>{const r=(s.clinicReq||{})[wkMon(ds)];const x=clReqOK(s)&&Array.isArray(r)&&r.map(clP).find(x=>x.d===dayIdx(ds));return x?x.t:''};
+// 클리닉 신청제는 중3·고등만(2026-12-17 사용자). 초등·중1·중2는 고정 요일
+const clReqOK=s=>/^(중3|고)/.test(String(s&&s.grade||'').trim());
+function clDays(s,ds){const r=(s.clinicReq||{})[wkMon(ds)];if(clReqOK(s)&&Array.isArray(r))return r.map(x=>clP(x).d);return s.clinicDay!=null&&s.clinicDay!==''?[+s.clinicDay]:[]}
 const clinicToday=ds=>D.students.filter(s=>clDays(s,ds).includes(dayIdx(ds)));
 function clReqCard(date){const tw=wkMon(date),nw=addDays(tw,7),fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`;
-  const wk=w=>{const by=DAYS.map(()=>[]),none=[];D.students.forEach(s=>{const r=(s.clinicReq||{})[w];if(Array.isArray(r))r.map(clP).forEach(x=>by[x.d]&&by[x.d].push({s,t:x.t}));else none.push(s)});by.forEach(a=>a.sort((x,y)=>(x.t||'99').localeCompare(y.t||'99')||x.s.name.localeCompare(y.s.name,'ko')));return{by,none}};
+  const wk=w=>{const by=DAYS.map(()=>[]),none=[];D.students.filter(clReqOK).forEach(s=>{const r=(s.clinicReq||{})[w];if(Array.isArray(r))r.map(clP).forEach(x=>by[x.d]&&by[x.d].push({s,t:x.t}));else none.push(s)});by.forEach(a=>a.sort((x,y)=>(x.t||'99').localeCompare(y.t||'99')||x.s.name.localeCompare(y.s.name,'ko')));return{by,none}};
   const box=(w,title)=>{const{by,none}=wk(w);return `<div class="clq"><h3>${title} <span class="muted" style="font-weight:500;font-size:12.5px">${fm(w)}(월) ~ ${fm(addDays(w,6))}(일)</span></h3>
     <div class="clq-g">${DAYS.map((d,i)=>by[i].length||i<6?`<div class="clq-d"><b>${d}</b><span class="clq-n">${by[i].length}명</span><div>${by[i].map(x=>`<span class="badge">${x.t?`<b class="clq-t">${esc(x.t)}</b> `:''}${esc(x.s.name)}</span>`).join(' ')||'<span class="muted">-</span>'}</div></div>`:'').join('')}</div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">신청 안 함 ${none.length}명${none.length?`: ${none.map(s=>esc(s.name)+(s.clinicDay!=null&&s.clinicDay!==''?`(고정 ${DAYS[s.clinicDay]})`:'')).join(', ')}`:''}</p></div>`};
-  return `<div class="card"><h2>클리닉 신청 현황</h2><p class="muted" style="margin:-4px 0 10px;font-size:13px">학생이 학생 화면 요약 탭에서 다음 주 클리닉 요일을 고르면 1분 안에 여기로 들어와요. 신청한 주는 신청 요일이 그 주 클리닉 날이 돼요(오늘 클리닉·알림에도 반영).</p>
+  return `<div class="card"><h2>클리닉 신청 현황</h2><p class="muted" style="margin:-4px 0 10px;font-size:13px">중3·고등 학생이 학생 화면 요약 탭에서 다음 주 클리닉 요일을 고르면 1분 안에 여기로 들어와요. 신청한 주는 신청 요일이 그 주 클리닉 날이 돼요(오늘 클리닉·알림에도 반영). 중2 이하는 고정 요일 그대로예요.</p>
   ${box(nw,'다음 주')}<details class="clq-tw"><summary>이번 주 신청 보기</summary>${box(tw,'이번 주')}</details></div>`}
 const weekOf=ds=>{const s=addDays(ds,-dayIdx(ds));return[s,addDays(s,6)]};
 function weekWordCard(date){const[ws,we]=weekOf(date),inW=x=>x.date>=ws&&x.date<=we;
