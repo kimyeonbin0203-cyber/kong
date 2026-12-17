@@ -221,6 +221,35 @@ li .t.tap{cursor:pointer}
 .rf{display:block;margin:8px auto 0;background:#FFFFFF;border:none;box-shadow:0 1px 0 var(--line);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;min-height:40px}
 @media(max-width:360px){.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.card{padding:14px 16px;border-radius:22px}.tile{padding:14px;border-radius:22px}.tile.w2 b{font-size:34px}.tile b{font-size:26px}.ring{width:70px;height:70px}.tabs{padding:0 4px;left:6px;right:6px}.tabs button{padding:10px 0;font-size:12.5px;letter-spacing:-.02em}.hi h1{font-size:22px}}
 @media(min-width:600px){.card{padding:22px 24px}}
+/* ── 크리스마스 스킨 B '전나무 밤' (body.xmas) ── */
+body.xmas{--bg:#1F3A30;--lav:#F6D6D3;--lav-t:#7E2626;--peach:#F7E7B8;--peach-t:#6B4A0B;--mint:#D5E8DC;--mint-t:#24563F;--pur:#D9534F;--link:#9E2E2E;--line:#EADFCB;--accent:#D9534F;background:#1F3A30}
+body.xmas header,body.xmas .hi h1,body.xmas .brand{color:#FFF5E3}body.xmas .hi small,body.xmas .brand small{color:#E9C46A}
+body.xmas header .muted{color:#CFE3D6}body.xmas .card .brand{color:#243233}body.xmas .card .brand small{color:#9E2E2E}
+body.xmas .ib{background:#2A4A3D;color:#FFF5E3}body.xmas .ib.on{background:#E9C46A;color:#1F3A30}
+body.xmas .card{background:#FFF8EE;box-shadow:0 8px 24px rgba(0,0,0,.18)}
+body.xmas .card.dark,body.xmas .card.today{background:#8E2F2F;color:#FFF5E3}body.xmas .card.dark .muted{color:#F6D6D3}
+body.xmas .b{background:#1F3A30;color:#FFF5E3}body.xmas .b.g{background:#F6D6D3;color:#7E2626}
+body.xmas .tabs{background:#18302A;box-shadow:0 8px 28px rgba(0,0,0,.35),0 0 0 1px #2E5245}
+body.xmas .tabs button{color:#E7DCC6}body.xmas .tabs button.on{background:#E9C46A;color:#1F3A30}
+body.xmas #mbar{background:rgba(24,48,42,.92)}
+body.xmas .seg{background:#2A4A3D}body.xmas .seg button{color:#F6D6D3}body.xmas .seg button.on{background:#E9C46A;color:#1F3A30}
+/* 눈: 바탕에만 (카드 뒤), 루돌프: 화면 아래를 가로질러 걷기 */
+#xsnow{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+body.xmas main,body.xmas aside{position:relative;z-index:1}
+#xsnow i{position:absolute;top:-10px;width:6px;height:6px;border-radius:50%;background:#FFF5E3;opacity:.55;animation:xfall linear infinite}
+@keyframes xfall{to{transform:translate3d(30px,105vh,0)}}
+#xdeer{position:fixed;z-index:55;left:0;top:0;width:230px;height:74px;pointer-events:none;opacity:0;--yt:70px;--yb:70vh;--au:-15deg;--ad:15deg;animation:xfly 34s linear 1s infinite}
+#xdeer svg{width:100%;height:100%;overflow:visible;animation:xbob .6s ease-in-out infinite alternate}
+#xdeer .lg1{transform-origin:50% 0;transform-box:fill-box;animation:xleg .45s ease-in-out infinite alternate}
+#xdeer .lg2{transform-origin:50% 0;transform-box:fill-box;animation:xleg .45s ease-in-out infinite alternate-reverse}
+#xdeer .nose{animation:xnose 1s ease-in-out infinite alternate}
+@keyframes xfly{0%{opacity:1;transform:translate(-250px,var(--yb)) rotate(var(--au))}40%{opacity:1;transform:translate(calc(100vw + 30px),var(--yt)) rotate(var(--au))}40.2%{opacity:0;transform:translate(calc(100vw + 30px),var(--yt)) rotate(var(--au))}49.8%{opacity:0;transform:translate(-250px,var(--yt)) rotate(var(--ad))}50%{opacity:1;transform:translate(-250px,var(--yt)) rotate(var(--ad))}90%{opacity:1;transform:translate(calc(100vw + 30px),var(--yb)) rotate(var(--ad))}90.2%,100%{opacity:0;transform:translate(calc(100vw + 30px),var(--yb)) rotate(var(--ad))}}
+@keyframes xbob{to{transform:translateY(-4px)}}
+@keyframes xleg{from{transform:rotate(28deg)}to{transform:rotate(-22deg)}}
+@keyframes xnose{from{filter:drop-shadow(0 0 2px #FF3B30)}to{filter:drop-shadow(0 0 7px #FF6B5E)}}
+@media(max-width:760px){#xdeer{width:160px;height:52px}}
+@media(prefers-reduced-motion:reduce){#xsnow,#xdeer{display:none}}
+@media print{#xsnow,#xdeer{display:none}}
 </style>
 </head>
 <body>
@@ -781,6 +810,21 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
   // 뒤로가기 캐시 등으로 페이지가 그대로 돌아오면 표시 원래대로
   addEventListener('pageshow',()=>{on=false;y0=null;hide()});
 })();
+</script>
+<script>
+/* 크리스마스 스킨(2026-12-18): 12월에 자동으로 켬. 이 기기에서 끄기 = localStorage yb-xmas=off(선생님 대시보드 버튼). ?xmas=1 강제 켬, ?xmas=0 강제 끔 */
+(function(){const q=new URLSearchParams(location.search).get('xmas');let off=false;try{off=localStorage.getItem('yb-xmas')==='off'}catch(e){}
+  if(!(q==='1'||(q!=='0'&&new Date().getMonth()===11&&!off)))return;
+  document.body.classList.add('xmas');
+  const sn=document.createElement('div');sn.id='xsnow';sn.setAttribute('aria-hidden','true');
+  for(let i=0;i<28;i++){const f=document.createElement('i');const s=2+Math.random()*4;f.style.cssText=`left:${Math.random()*100}%;width:${s}px;height:${s}px;animation-duration:${9+Math.random()*10}s;animation-delay:${-Math.random()*18}s;opacity:${.3+Math.random()*.5}`;sn.appendChild(f)}
+  document.body.prepend(sn);
+  const d=document.createElement('div');d.id='xdeer';d.setAttribute('aria-hidden','true');
+  d.innerHTML=`<svg viewBox="0 0 250 80"><path d="M62 40 Q100 50 118 44 M118 44 Q150 48 172 40" stroke="#E9C46A" stroke-width="1.6" fill="none"/><ellipse cx="24" cy="36" rx="15" ry="14" fill="#8B5A2B"/><path d="M14 26q10-6 20 0" stroke="#5A3A1A" stroke-width="3" fill="none"/><rect x="14" y="16" width="10" height="10" rx="2" fill="#2F6B4F"/><rect x="18" y="16" width="2" height="10" fill="#E9C46A"/><circle cx="54" cy="38" r="14" fill="#C62828"/><circle cx="58" cy="22" r="8" fill="#F5C9A7"/><path d="M50 24q8 14 16 0q-2 8-8 9q-6-1-8-9Z" fill="#FFFFFF"/><circle cx="61" cy="20" r="1.2" fill="#1A1A1A"/><circle cx="64" cy="23" r="1.6" fill="#E88A7A"/><path d="M50 17 66 15 44 4Z" fill="#C62828"/><rect x="49" y="14" width="18" height="5" rx="2.5" fill="#FFFFFF"/><circle cx="44" cy="5" r="3.2" fill="#FFFFFF"/><path d="M64 34q8 2 6 8" stroke="#C62828" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="70" cy="43" r="3" fill="#FFFFFF"/><path d="M6 44H86Q95 44 92 54L85 63H15Q6 63 7 53Z" fill="#B83A3A" stroke="#E9C46A" stroke-width="2"/><path d="M20 52h50" stroke="#E9C46A" stroke-width="1.5" stroke-dasharray="3 4"/><path d="M24 63v7M70 63v7" stroke="#E9C46A" stroke-width="2.5"/><path d="M2 70H90Q102 70 102 60" stroke="#E9C46A" stroke-width="3" fill="none" stroke-linecap="round"/><g transform="translate(100,6) scale(.82)"><g fill="#8B5A2B"><rect class="lg1" x="24" y="44" width="5" height="18" rx="2.5"/><rect class="lg2" x="31" y="44" width="5" height="18" rx="2.5"/><rect class="lg2" x="52" y="44" width="5" height="18" rx="2.5"/><rect class="lg1" x="59" y="44" width="5" height="18" rx="2.5"/><ellipse cx="44" cy="40" rx="25" ry="12"/><path d="M19 36q-6-4-4-9" stroke="#8B5A2B" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M62 34 70 22 78 26 68 40Z"/><ellipse cx="76" cy="22" rx="10" ry="8"/></g><ellipse cx="45" cy="44" rx="13" ry="5" fill="#C99A6B"/><path d="M72 15q-3-8-10-10M68 8q-5-1-7 3M78 14q3-8 9-10M84 8q5 0 6 4" stroke="#5A3A1A" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="70" cy="18" rx="3" ry="4.5" fill="#6E4520"/><circle cx="79" cy="20" r="1.8" fill="#1A1A1A"/><circle cx="79.6" cy="19.4" r=".6" fill="#fff"/><circle class="nose" cx="86" cy="24" r="4" fill="#E53935"/><circle cx="85" cy="22.8" r="1.2" fill="#FF9C8F"/><path d="M62 33q6 4 12 2" stroke="#B83A3A" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="68" cy="37" r="2.4" fill="#E9C46A"/></g><g transform="translate(170,2) scale(.82)"><g fill="#8B5A2B"><rect class="lg2" x="24" y="44" width="5" height="18" rx="2.5"/><rect class="lg1" x="31" y="44" width="5" height="18" rx="2.5"/><rect class="lg1" x="52" y="44" width="5" height="18" rx="2.5"/><rect class="lg2" x="59" y="44" width="5" height="18" rx="2.5"/><ellipse cx="44" cy="40" rx="25" ry="12"/><path d="M19 36q-6-4-4-9" stroke="#8B5A2B" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M62 34 70 22 78 26 68 40Z"/><ellipse cx="76" cy="22" rx="10" ry="8"/></g><ellipse cx="45" cy="44" rx="13" ry="5" fill="#C99A6B"/><path d="M72 15q-3-8-10-10M68 8q-5-1-7 3M78 14q3-8 9-10M84 8q5 0 6 4" stroke="#5A3A1A" stroke-width="2.6" fill="none" stroke-linecap="round"/><ellipse cx="70" cy="18" rx="3" ry="4.5" fill="#6E4520"/><circle cx="79" cy="20" r="1.8" fill="#1A1A1A"/><circle cx="79.6" cy="19.4" r=".6" fill="#fff"/><circle class="nose" cx="86" cy="24" r="4" fill="#E53935"/><circle cx="85" cy="22.8" r="1.2" fill="#FF9C8F"/><path d="M62 33q6 4 12 2" stroke="#B83A3A" stroke-width="3.5" fill="none" stroke-linecap="round"/><circle cx="68" cy="37" r="2.4" fill="#E9C46A"/></g></svg>`;document.body.appendChild(d);
+  // 썰매 경로: 왼쪽 아래→오른쪽 위, 사라졌다가 왼쪽 위→오른쪽 아래 (기울기는 화면 비율에 맞춤, 최대 30도)
+  const fit=()=>{const m=innerWidth<=760,h=m?52:74,yt=m?72:24,yb=innerHeight-h-(m?110:24),dx=innerWidth+280,a=Math.min(30,Math.atan2(yb-yt,dx)*180/Math.PI);
+    d.style.setProperty('--yt',yt+'px');d.style.setProperty('--yb',yb+'px');d.style.setProperty('--au',(-a).toFixed(1)+'deg');d.style.setProperty('--ad',a.toFixed(1)+'deg')};
+  fit();addEventListener('resize',fit)})();
 </script>
 </body>
 </html>
