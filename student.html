@@ -163,6 +163,7 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .crs{margin:6px 0 10px;font-size:13.5px;color:#1F6B45}.crs.no{color:#8E3B38}.crt{margin:8px 0 0;font-size:12.5px;color:#5F6B6B}
 .crd{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.crd button{appearance:none;-webkit-appearance:none;border:1px solid #E7DED3;background:#fff;color:#243233;font:inherit;font-size:15px;font-weight:700;border-radius:12px;min-height:44px;padding:0;cursor:pointer;touch-action:manipulation;min-width:0}
 .crd button.on{background:#E8817E;border-color:#E8817E;color:#243233}.crd button:disabled{opacity:.6}.crd button:active,.crsv:active{transform:scale(.94)}
+.crtm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;margin-top:8px}.crti{display:flex;align-items:center;gap:8px;background:#FFF3EF;border-radius:12px;padding:6px 8px 6px 12px;font-size:14px;font-weight:700;color:#243233;min-width:0}.crti span{flex:none}.crti select{flex:1;min-width:0;min-height:38px;border:1px solid #E7DED3;border-radius:10px;background:#fff;color:#243233;font:inherit;font-size:14px;font-weight:600;padding:0 6px}
 .crsv{appearance:none;-webkit-appearance:none;border:0;border-radius:999px;background:#243233;color:#FFF8EE;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;min-height:44px;width:100%;margin-top:10px;cursor:pointer;touch-action:manipulation}.crsv:disabled{background:#D9D2C8;color:#5F6B6B;cursor:default}
 .crd button:focus-visible,.crsv:focus-visible{outline:3px solid #243233;outline-offset:2px}
 .pushc{padding:14px 18px}.pushc p{margin:6px 0 0;font-size:13.5px;color:#4F5A5A;line-height:1.5}.pushc .pr{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -529,20 +530,28 @@ function pushCard(d){if(PV)return'';
 const addD=(ds,k)=>{const[y,m,d]=ds.split('-').map(Number),x=new Date(y,m-1,d+k);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
 const monOf=ds=>{const[y,m,d]=ds.split('-').map(Number);return addD(ds,-((new Date(y,m-1,d).getDay()+6)%7))};
 const CRD='월화수목금토일';
+// 신청 항목 '요일@시간'(예: '1@16:30', 옛 신청은 요일 숫자만)
+const crP=x=>{const[a,b]=String(x).split('@');return{d:+a,t:b||''}};
+const CRT=(()=>{const o=[];for(let m=14*60;m<=21*60;m+=30)o.push(`${String(m/60|0).padStart(2,'0')}:${m%60?'30':'00'}`);return o})();
+const crTxt=a=>a.map(crP).sort((x,y)=>x.d-y.d).map(x=>CRD[x.d]+(x.t?' '+x.t:'')).join(', ');
 function crCard(d){const tw=monOf(today()),nw=addD(tw,7),k='cl:'+nw,pend=(ST.marks||{})[k],got=(d.cr||{})[nw],saved=pend||got;
-  if(!ST.cr||ST.cr.w!==nw)ST.cr={w:nw,sel:(saved||[]).map(Number)};
-  const sel=ST.cr.sel,fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`,same=saved&&saved.map(Number).sort().join()===sel.slice().sort().join();
-  const thisW=(d.tt||[]).filter(c=>c.clinic).map(c=>c.day).sort();
-  const st=saved?`<p class="crs">${pend?'신청했어요 · 선생님 반영 전':'신청 완료 ✔'} · <b>${saved.map(i=>CRD[i]).join('·')}</b></p>`:'<p class="crs no">아직 신청 안 했어요. 갈 요일을 골라 주세요</p>';
+  if(!ST.cr||ST.cr.w!==nw)ST.cr={w:nw,sel:(saved||[]).map(x=>{const p=crP(x);return p.d+'@'+p.t})};
+  const sel=ST.cr.sel.map(crP).sort((a,b)=>a.d-b.d),fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`,key=a=>a.map(x=>{const p=crP(x);return p.d+'@'+p.t}).sort().join();
+  const same=saved&&key(saved)===key(ST.cr.sel),noT=sel.some(x=>!x.t),on=i=>sel.some(x=>x.d===i);
+  const thisW=(d.cr||{})[tw]||(d.tt||[]).filter(c=>c.clinic).map(c=>c.day);
+  const st=saved?`<p class="crs">${pend?'신청했어요 · 선생님 반영 전':'신청 완료 ✔'} · <b>${esc(crTxt(saved))}</b></p>`:'<p class="crs no">아직 신청 안 했어요. 갈 요일과 시간을 골라 주세요</p>';
   return `<div class="card crc"><div class="crh"><b>🗓 다음 주 클리닉 신청</b><small>${fm(nw)}(월) ~ ${fm(addD(nw,6))}(일)</small></div>${st}
-  <div class="crd" role="group" aria-label="클리닉 요일">${[0,1,2,3,4,5].map(i=>`<button type="button" class="${sel.includes(i)?'on':''}" aria-pressed="${sel.includes(i)}" onclick="crTog(${i})"${PV?' disabled':''}>${CRD[i]}</button>`).join('')}</div>
-  ${PV?'':`<button type="button" class="crsv" onclick="crSave()"${ST.cr.busy||!sel.length||same?' disabled':''}>${ST.cr.busy?'저장 중…':same?'신청한 그대로예요':saved?'바꾼 요일로 다시 신청':'신청하기'}</button>`}
-  ${thisW.length?`<p class="crt">이번 주 클리닉: ${thisW.map(i=>CRD[i]).join('·')}요일</p>`:''}</div>`}
-function crTog(i){const c=ST.cr;if(!c||c.busy||PV)return;c.sel=c.sel.includes(i)?c.sel.filter(x=>x!==i):[...c.sel,i].sort();render()}
-async function crSave(){const c=ST.cr;if(!c||c.busy||PV||!c.sel.length)return;c.busy=1;render();
+  <div class="crd" role="group" aria-label="클리닉 요일">${[0,1,2,3,4,5].map(i=>`<button type="button" class="${on(i)?'on':''}" aria-pressed="${on(i)}" onclick="crTog(${i})"${PV?' disabled':''}>${CRD[i]}</button>`).join('')}</div>
+  ${sel.length?`<div class="crtm">${sel.map(x=>`<label class="crti"><span>${CRD[x.d]}요일</span><select onchange="crTime(${x.d},this.value)"${PV?' disabled':''} aria-label="${CRD[x.d]}요일 시간"><option value="">시간 고르기</option>${CRT.map(t=>`<option${t===x.t?' selected':''}>${t}</option>`).join('')}</select></label>`).join('')}</div>`:''}
+  ${PV?'':`<button type="button" class="crsv" onclick="crSave()"${ST.cr.busy||!sel.length||noT||same?' disabled':''}>${ST.cr.busy?'저장 중…':!sel.length?'요일을 골라 주세요':noT?'시간을 골라 주세요':same?'신청한 그대로예요':saved?'바꾼 대로 다시 신청':'신청하기'}</button>`}
+  ${thisW.length?`<p class="crt">이번 주 클리닉: ${esc(crTxt(thisW))}</p>`:''}</div>`}
+function crTog(i){const c=ST.cr;if(!c||c.busy||PV)return;c.sel=c.sel.some(x=>crP(x).d===i)?c.sel.filter(x=>crP(x).d!==i):[...c.sel,i+'@'];render()}
+function crTime(i,t){const c=ST.cr;if(!c||c.busy||PV)return;c.sel=c.sel.map(x=>crP(x).d===i?i+'@'+t:x);render()}
+async function crSave(){const c=ST.cr;if(!c||c.busy||PV||!c.sel.length||c.sel.some(x=>!crP(x).t))return;c.busy=1;render();
+  const v=c.sel.map(crP).sort((a,b)=>a.d-b.d).map(x=>x.d+'@'+x.t);
   try{const tk=await token();await req(SB_URL+'/rest/v1/student_marks?on_conflict=sid,hid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
-      body:JSON.stringify({sid:ST.prof.sid,hid:'cl:'+c.w,wrong:c.sel,at:new Date().toISOString()})});
-    (ST.marks=ST.marks||{})['cl:'+c.w]=c.sel.slice();c.busy=0;render();toast(`클리닉 신청했어요 ✔\n다음 주 ${c.sel.map(i=>CRD[i]).join('·')}요일`)}
+      body:JSON.stringify({sid:ST.prof.sid,hid:'cl:'+c.w,wrong:v,at:new Date().toISOString()})});
+    (ST.marks=ST.marks||{})['cl:'+c.w]=v;c.busy=0;render();toast(`클리닉 신청했어요 ✔\n다음 주 ${crTxt(v)}`)}
   catch(e){c.busy=0;render();toast('신청을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요',1)}}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
