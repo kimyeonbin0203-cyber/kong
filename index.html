@@ -192,6 +192,7 @@ input[type=time]{min-width:142px;flex-shrink:0;box-sizing:border-box}
 .tc-roll{margin-top:10px;padding-top:8px;border-top:1px dashed var(--line);cursor:default}
 .tc-r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:5px 0;max-width:440px}
 .tc-r{flex-wrap:wrap}
+.bcl{cursor:pointer}.bcl small{line-height:1.45;word-break:keep-all}.bcl small i{font-style:normal;white-space:nowrap}.bcl em{font-style:normal;color:#B4534F;font-weight:700}
 .clq-tw{margin-top:12px;padding-top:10px;border-top:1px solid #F0E6DA}.clq-tw summary{cursor:pointer;font-weight:700;color:#243233;font-size:14px}.clq-tw .clq{margin-top:10px}.clq h3{margin:0 0 8px;font-size:15px}.clq-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}.clq-d{background:#FFF3EF;border-radius:12px;padding:8px 10px;min-width:0}.clq-d b{margin-right:6px}.clq-n{font-size:12.5px;color:#B4534F;font-weight:700}.clq-d>div{margin-top:4px;display:flex;flex-wrap:wrap;gap:4px}.clq-d .badge{margin:0}.clq-t{color:#B4534F;font-weight:700}
 .tc-r .att{flex:none;display:flex;gap:4px}
 .tc-wl{flex-basis:100%;margin-top:-2px;min-width:0}
@@ -1119,7 +1120,7 @@ dashboard(){
   ${stat('전체 학생',D.students.length+'명','등록됨')}
   ${stat('출석 · 지각',`${count('present')}<i>/</i>${count('late')}`,'오늘')}
   ${stat('결석',count('absent')+'명','오늘',count('absent')?'warn':'')}
-  ${stat('출결 미입력',miss+'명',miss?'수업 눌러서 체크':'모두 입력됨',miss?'':'ok')}
+  ${(cl=>`<div class="bt bt-stat"><div class="card bstat bcl" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')" onkeydown="if(event.key==='Enter')this.click()"><span>오늘 클리닉</span><b>${cl.length}명</b><small>${cl.length?cl.map(s=>[clTime(s,date),s]).sort((x,y)=>(x[0]||'99').localeCompare(y[0]||'99')).map(([t,s])=>`<i>${esc(s.name)}${t?` <em>${esc(t)}</em>`:''}</i>`).join(', '):'오늘은 없어요'}</small></div></div>`)(clinicToday(date))}
   ${!D.students.length?'<div class="bt bt-note"><div class="card">학생을 등록하면 출결과 숙제 현황을 확인할 수 있습니다. <button class="b" onclick="goTab(\'students\')">학생 등록</button></div></div>':''}
   <div class="bt bt-today">${todayCard(date,classes)}</div>
   <div class="bt bt-cal">${twoWeeks()}</div>
