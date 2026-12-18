@@ -179,6 +179,13 @@ button.ck:active{transform:scale(.9)}button.ck:focus-visible{outline:3px solid #
 .td-hw li{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(255,255,255,.08);border-radius:14px;padding:10px 12px;font-size:14.5px}
 .td-hw li .t{min-width:0;overflow-wrap:anywhere}
 .td-hw p{margin:0;color:#F2D4D0;font-size:14.5px}
+/* 해야 할 숙제도 단어 칸처럼 크게(2026-12-18 사용자) */
+.td-hw ul{gap:8px}.td-hw li{justify-content:flex-start;gap:12px;background:#FFE9C7;color:#243233;border-radius:20px;padding:14px 16px}
+.td-hw li .t b{display:block;font-size:20px;line-height:1.3;color:#243233}
+.td-hw .td-d{margin-top:4px}.td-hw .td-d span{display:inline-block}
+.td-hw li .tdue2{color:#8A4320}.td-hw li .tdue,.td-hw li .late{background:#FFFFFF}
+.td-hw li button.ck{border-color:#D9B48A}
+@media(max-width:360px){.td-hw li .t b{font-size:18px}}
 .today .late{flex:none;background:#FFE9C7;color:#8A4320;border-radius:999px;padding:2px 9px}
 .tdue{flex:none;background:#FFE9C7;color:#8A4320;border-radius:999px;padding:2px 9px;font-size:12.5px;font-weight:700}
 .tdue2{flex:none;color:#CDB7B4;font-size:12.5px;font-weight:600}
@@ -518,7 +525,7 @@ function todayCard(d){const ci=classInfo(d),w=lastWord(d),fail=wFail(w),nx=w&&(f
   const dl=t=>{const x=due(t);return x<T?'<span class="late">밀림</span>':x===T?'<span class="tdue">오늘까지</span>':`<span class="tdue2">${md(x)}까지</span>`};
   return `<div class="card today"><div class="td-h"><h2>오늘 할 것</h2>${ci?`<span class="td-c${ci.today?' on':''}" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기">${esc(ci.txt)}</span>`:''}</div>
     ${wbox}
-    <div class="td-hw" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li>${canTk(t)?ckBtn(t):''}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}</span>${dl(t)}</li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
+    <div class="td-hw" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li>${canTk(t)?ckBtn(t):'<span class="td-ic">📝</span>'}<div class="t"><b>${esc(t.title)}</b>${isNew(t)?' '+NEWB:''}<div class="td-d">${dl(t)}</div></div></li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
 // 요약
 // 출석률: 지금까지 수업한 날(출석·지각·결석 기록이 있는 날) 기준
 function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${Math.round((p+l)/n*100)}%</b><small>수업 ${n}회 중 ${p+l}회 출석</small>`:'<b>-</b><small>기록 없음</small>'}
