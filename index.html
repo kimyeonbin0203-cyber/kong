@@ -870,8 +870,9 @@ async function hoFileOpen(id){const h=D.handouts.find(x=>x.id===id);if(!h||!h.fi
   catch(e){if(w)w.close();alert('파일을 열지 못했어요: '+e.message)}}
 async function sbLoadDone(){if(MODE!=='online'||document.hidden||SBS.doneBusy||SYNC.busy||SYNC.timer)return;SBS.doneBusy=true;
   try{const rows=await sbRest('GET','student_done?select=sid,tid,done&limit=500');if(!rows||!rows.length)return;let ch=0;
-    for(const r of rows){const t=D.tasks.find(x=>x.id===r.tid&&x.sid===r.sid);
-      if(t&&!!t.done!==!!r.done){t.done=!!r.done;t.st=t.done?'o':'';t.chkAt=t.done?today():null;t.byStu=t.done?1:0;ch++}
+    for(const r of rows){const t=D.tasks.find(x=>x.id===r.tid&&x.sid===r.sid),st=D.students.find(x=>x.id===r.sid);
+      // 중학생 셀프 체크는 무시(2026-12-18 사용자)
+      if(t&&!/^중/.test(String(st&&st.grade||'').trim())&&!!t.done!==!!r.done){t.done=!!r.done;t.st=t.done?'o':'';t.chkAt=t.done?today():null;t.byStu=t.done?1:0;ch++}
       await sbRest('DELETE','student_done?sid=eq.'+encodeURIComponent(r.sid)+'&tid=eq.'+encodeURIComponent(r.tid),undefined,{Prefer:'return=minimal'})}
     if(ch){save();safeRender()}}
   catch(e){}finally{SBS.doneBusy=false}}

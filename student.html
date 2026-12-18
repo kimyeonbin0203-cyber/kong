@@ -437,7 +437,7 @@ function eff(){const d=ST.data;if(!d)return d;const o={...d},upd=Date.parse(ST.u
   (ST.doneRows||[]).forEach(r=>ov[r.tid]=r.done);Object.entries(localDone()).forEach(([k,v])=>{if(v.at>upd)ov[k]=v.done});
   const mk=ST.marks||{},mg=(h,k)=>k in mk?{...h,g:1,w:mk[k].map(String),me:1}:h;
   o.gr=[...(d.ho||[]).map(h=>mg({...h,k:'ho'},h.id)),...(d.hwg||[]).map(t=>mg({...t,id:'tk:'+t.id,k:'hw'},'tk:'+t.id))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  o.tasks=(d.tasks||[]).map(t=>t.id&&t.id in ov&&ov[t.id]!==!!t.done?{...t,done:ov[t.id],mine:1}:t);
+  o.tasks=(d.tasks||[]).map(t=>!noTk()&&t.id&&t.id in ov&&ov[t.id]!==!!t.done?{...t,done:ov[t.id],mine:1}:t);
   const rm=ST.room;if(rm){if(!d.vocab&&rm.vocab&&(rm.vocab.book||rm.vocab.units))o.vocab=rm.vocab;
     const have=new Set((d.words||[]).map(w=>w.date)),add=(rm.records||[]).filter(r=>r.vocabWhat&&!have.has(String(r.date).slice(0,10)))
       .map(r=>({date:String(r.date).slice(0,10),lesson:String(r.vocabWhat).trim(),score:String(r.vocabScore||'').trim(),pass:String(r.vocabPass||'').trim()}));
@@ -450,7 +450,9 @@ function markNew(){if(PV||!ST.data)return;const k='kong-seen-'+ST.prof.sid,ts=(S
   try{localStorage.setItem(k,JSON.stringify(ts))}catch(e){}}
 const isNew=t=>ST.newT&&ST.newT.has(tkey(t));
 // 숙제 완료 체크: 바로 화면에 반영, 선생님 앱이 받아서 기록에 넣음
-async function tick(id){if(PV||!id)return;const t=(eff().tasks||[]).find(x=>x.id===id);if(!t)return;const done=!t.done,ld=localDone();
+// 중학생은 숙제 완료 체크 못 함(확인만, 2026-12-18 사용자) — 선생님이 출석표에서 체크
+const noTk=()=>/^중/.test(String(ST.data&&ST.data.grade||'').trim()),canTk=t=>!!(t&&t.id&&!PV&&!noTk());
+async function tick(id){if(PV||!id||noTk())return;const t=(eff().tasks||[]).find(x=>x.id===id);if(!t)return;const done=!t.done,ld=localDone();
   ld[id]={done,at:Date.now()};try{localStorage.setItem('kong-done-'+ST.prof.sid,JSON.stringify(ld))}catch(e){}
   ST.doneRows=(ST.doneRows||[]).filter(r=>r.tid!==id).concat([{tid:id,done}]);render();
   try{const tk=await token();await req(SB_URL+'/rest/v1/student_done?on_conflict=sid,tid',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+tk,'Content-Type':'application/json',Prefer:'resolution=merge-duplicates,return=minimal'},
@@ -516,7 +518,7 @@ function todayCard(d){const ci=classInfo(d),w=lastWord(d),fail=wFail(w),nx=w&&(f
   const dl=t=>{const x=due(t);return x<T?'<span class="late">밀림</span>':x===T?'<span class="tdue">오늘까지</span>':`<span class="tdue2">${md(x)}까지</span>`};
   return `<div class="card today"><div class="td-h"><h2>오늘 할 것</h2>${ci?`<span class="td-c${ci.today?' on':''}" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기">${esc(ci.txt)}</span>`:''}</div>
     ${wbox}
-    <div class="td-hw" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li>${t.id&&!PV?ckBtn(t):''}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}</span>${dl(t)}</li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
+    <div class="td-hw" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li>${canTk(t)?ckBtn(t):''}<span class="t">${esc(t.title)}${isNew(t)?' '+NEWB:''}</span>${dl(t)}</li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
 // 요약
 // 출석률: 지금까지 수업한 날(출석·지각·결석 기록이 있는 날) 기준
 function attStat(s){const p=+s.p||0,l=+s.l||0,a=+s.a||0,n=p+l+a;return n?`<b>${Math.round((p+l)/n*100)}%</b><small>수업 ${n}회 중 ${p+l}회 출석</small>`:'<b>-</b><small>기록 없음</small>'}
@@ -648,9 +650,9 @@ function moveM(k){let[y,m]=ST.calM.split('-').map(Number);m+=k;if(m<1){m=12;y--}
 
 // 숙제
 const NEWB='<span class="nw">NEW</span>';
-const ckBtn=t=>t.id&&!PV?`<button type="button" class="ck${t.done?' on':''}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료로 체크'}" onclick="tick('${esc(t.id)}')">${t.done?'✓':''}</button>`
+const ckBtn=t=>canTk(t)?`<button type="button" class="ck${t.done?' on':''}" aria-pressed="${!!t.done}" aria-label="${esc(t.title)} ${t.done?'완료 취소':'완료로 체크'}" onclick="tick('${esc(t.id)}')">${t.done?'✓':''}</button>`
   :`<span class="ck${t.done?' on':''}" aria-label="${t.done?'완료':'미완료'}">${t.done?'✓':''}</span>`;
-function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t${t.id&&!PV?' tap':''}"${t.id&&!PV?` onclick="tick('${esc(t.id)}')"`:''}>${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
+function hwLi(t){const late=!t.done&&due(t)<today();return `<li>${ckBtn(t)}<span class="t${canTk(t)?' tap':''}"${canTk(t)?` onclick="tick('${esc(t.id)}')"`:''}>${esc(t.title)}${isNew(t)?' '+NEWB:''}<br><span class="muted">${md(t.date)} 받음${t.due?` · ${md(t.due)}까지`:''}${t.mine?` · ${t.done?'내가 완료 체크함':'체크 취소함'}`:''}</span>${late?' <span class="late">밀림</span>':''}</span></li>`}
 // ── 받은 문제지: 선생님이 올린 파일 열기 + 직접 채점(틀린 번호 누르기) → student_marks → 선생님 앱이 채점 기록으로 넣음 ──
 const srcKey=q=>String(q.src||'').replace(/\s*(\d+|서답\s*\d+)번$/,'').replace(/\s*\(=.*$/,'').trim();
 // 채점 통계: 학생이 채점한 것(선생님 반영 전 포함)으로 바로 계산. 문항표(it) 있는 자료만 유형·지문을 앎
@@ -710,7 +712,7 @@ async function hoOpen(id){const h=(eff().gr||[]).find(x=>x.id===id);if(!h||!h.f)
     if(!j||!j.signedURL)throw new Error('no url');const u=SB_URL+'/storage/v1'+j.signedURL;if(w)w.location=u;else location.href=u}
   catch(e){if(w)w.close();ST.hoErr='문제지를 열지 못했어요. 잠시 뒤 다시 눌러 주세요';render()}}
 function hwView(d){const ts=d.tasks||[],todo=ts.filter(t=>!t.done).sort((a,b)=>due(a).localeCompare(due(b))),done=ts.filter(t=>t.done).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,30);
-  return `<div class="card"><h2>할 일 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>${todo.length&&!PV&&todo.some(t=>t.id)?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">다 한 숙제는 네모를 눌러 체크해요. 선생님이 확인해요.</p>':''}${todo.length?`<ul class="ls">${todo.map(hwLi).join('')}</ul>`:empty('남은 숙제가 없어요. 잘했어요!','🎉')}</div>
+  return `<div class="card"><h2>할 일 <span class="muted" style="font-weight:400">${todo.length}개</span></h2>${todo.length&&todo.some(canTk)?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">다 한 숙제는 네모를 눌러 체크해요. 선생님이 확인해요.</p>':todo.length&&noTk()?'<p class="muted" style="margin:-4px 0 6px;font-size:13px">다음 시간까지 해 올 숙제예요. 완료 체크는 선생님이 수업 때 해요.</p>':''}${todo.length?`<ul class="ls">${todo.map(hwLi).join('')}</ul>`:empty('남은 숙제가 없어요. 잘했어요!','🎉')}</div>
   <div class="card"><h2>완료한 숙제 <span class="muted" style="font-weight:400">최근 ${done.length}개</span></h2>${done.length?`<ul class="ls">${done.map(hwLi).join('')}</ul>`:empty('아직 완료한 숙제 기록이 없어요','📒')}</div>`}
 
 // 성적·진도
