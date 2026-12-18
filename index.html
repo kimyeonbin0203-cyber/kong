@@ -614,6 +614,8 @@ body.xmas main{position:relative;z-index:1}body.xmas aside{z-index:2}
 @media(max-width:760px){#xdeer{width:160px;height:52px}}
 @media(prefers-reduced-motion:reduce){#xsnow,#xdeer{display:none}}
 @media print{#xsnow,#xdeer{display:none}}
+body .ck-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 14px;border:1px dashed #E8817E;border-radius:14px;background:#FFF3EF;color:#243233;font-size:14px}
+body .ck-bar .b{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -870,9 +872,9 @@ async function hoFileOpen(id){const h=D.handouts.find(x=>x.id===id);if(!h||!h.fi
   catch(e){if(w)w.close();alert('파일을 열지 못했어요: '+e.message)}}
 async function sbLoadDone(){if(MODE!=='online'||document.hidden||SBS.doneBusy||SYNC.busy||SYNC.timer)return;SBS.doneBusy=true;
   try{const rows=await sbRest('GET','student_done?select=sid,tid,done&limit=500');if(!rows||!rows.length)return;let ch=0;
-    for(const r of rows){const t=D.tasks.find(x=>x.id===r.tid&&x.sid===r.sid),st=D.students.find(x=>x.id===r.sid);
-      // 중학생 셀프 체크는 무시(2026-12-18 사용자)
-      if(t&&!/^중/.test(String(st&&st.grade||'').trim())&&!!t.done!==!!r.done){t.done=!!r.done;t.st=t.done?'o':'';t.chkAt=t.done?today():null;t.byStu=t.done?1:0;ch++}
+    for(const r of rows){const t=D.tasks.find(x=>x.id===r.tid&&x.sid===r.sid),ok=!!D.settings.stuCheck;
+      // 학생 셀프 체크는 '학생 체크 허용'(시험 기간)일 때만 반영(2026-12-18 사용자)
+      if(t&&ok&&!!t.done!==!!r.done){t.done=!!r.done;t.st=t.done?'o':'';t.chkAt=t.done?today():null;t.byStu=t.done?1:0;ch++}
       await sbRest('DELETE','student_done?sid=eq.'+encodeURIComponent(r.sid)+'&tid=eq.'+encodeURIComponent(r.tid),undefined,{Prefer:'return=minimal'})}
     if(ch){save();safeRender()}}
   catch(e){}finally{SBS.doneBusy=false}}
@@ -968,7 +970,7 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
     scores:D.scores.filter(x=>x.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,subject:x.subject||'',kind:x.kind||'',...(x.sem?{sem:x.sem}:{}),name:x.name||'',score:x.score,...(x.grade?{grade:x.grade}:{})})),
     progress:D.progress.filter(p=>p.sid===sid).sort((a,b)=>a.date.localeCompare(b.date)).map(p=>({date:p.date,subject:p.subject||'',unit:p.unit||'',percent:+p.percent||0})),
     lessons:D.lessons.filter(l=>(l.sids||[]).includes(sid)&&inR(l.date)&&(l.text||l.hw)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-40).map(l=>({date:l.date,title:l.title||'',text:l.text||'',...(l.hw?{hw:l.hw}:{})})),
-    tt:D.timetable.filter(c=>(c.sids&&c.sids.length?c.sids.includes(sid):true)).map(c=>({day:c.day,start:c.start||'',end:c.end||''})).concat(clDays(st,today()).map(d=>({day:d,clinic:1}))),
+    ...(D.settings.stuCheck?{ck:1}:{}),tt:D.timetable.filter(c=>(c.sids&&c.sids.length?c.sids.includes(sid):true)).map(c=>({day:c.day,start:c.start||'',end:c.end||''})).concat(clDays(st,today()).map(d=>({day:d,clinic:1}))),
     ...(st.clinicDay!=null&&st.clinicDay!==''?{cd:+st.clinicDay}:{}),cr:(c=>{const m=wkMon(today()),o={};[m,addDays(m,7)].forEach(w=>{if(Array.isArray(c[w]))o[w]=c[w]});return o})(st.clinicReq||{}),
     words:D.words.filter(x=>x.sid===sid&&inR(x.date)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>({date:x.date,lesson:x.lesson||'',score:x.score||'',...(x.pass?{pass:x.pass}:{})})),
     ...(st.vocabBook||st.vocabUnits?{vocab:{book:st.vocabBook||'',units:st.vocabUnits||''}}:{}),
@@ -1223,7 +1225,7 @@ attendance(){
   <span style="font-weight:600">${DAYS[dayIdx(S.attDate)]}요일</span>${S.attDate!==today()?`<button class="b g" onclick="S.attDate=today();render()">오늘</button>`:''}
   <button class="b g" onclick="allPresent()">전원 출석</button>
   <span class="muted">출석 ${cnt.present} · 지각 ${cnt.late} · 결석 ${cnt.absent}</span></div>
-  ${attTeams(S.attDate,day)}</div>${monthGrid()}${kakaoCard()}`},
+  ${attTeams(S.attDate,day)}${stuCkBar()}</div>${monthGrid()}${kakaoCard()}`},
 tasks(){
   const to=S.taskTo||'__all',f=S.taskSid||'',grp=classGroups();
   const inF=sid=>!f||(f.startsWith('__ids:')?f.slice(6).split(',').includes(sid):sid===f);
@@ -1712,6 +1714,9 @@ function kakaoSummary(msgs){const by={},unknown={};
     const s=kakaoMatch(x.nick);if(!s){unknown[x.nick]=(unknown[x.nick]||0)+1;return}
     const k=s.id+'|'+d,o=by[k]=by[k]||{sid:s.id,date:d,n:0,photo:0};o.n++;if(/사진|동영상|\.(jpg|jpeg|png|heic)$/.test(x.msg))o.photo++});
   return{rows:Object.values(by).sort((a,b)=>b.date.localeCompare(a.date)||sname(a.sid).localeCompare(sname(b.sid),'ko')),unknown}}
+// 학생 숙제 셀프 체크 스위치(기본 막음, 시험 기간에 켬). student_view.ck=1이면 학생이 체크 가능
+function stuCkBar(){const on=!!D.settings.stuCheck;return `<div class="ck-bar"><span>학생 숙제 셀프 체크: <b>${on?'허용 중':'막음'}</b> <span class="muted">${on?'학생이 완료 체크하면 여기 반영돼요':'숙제 완료는 선생님만 체크해요'}</span></span><button class="b${on?' g':''}" onclick="stuCkToggle()">${on?'다시 막기':'시험 기간: 학생 체크 허용'}</button></div>`}
+function stuCkToggle(){D.settings.stuCheck=!D.settings.stuCheck;save();render();if(typeof sbQueueSV==='function')sbQueueSV()}
 function kakaoCard(){const K=S.kk;
   const rows=K?K.rows.map(r=>{const ts=D.tasks.filter(t=>t.sid===r.sid&&t.date===r.date);
     return `<tr><td>${esc(r.date.slice(5))}</td><td><b>${esc(sname(r.sid))}</b></td><td>${r.photo?`사진 ${r.photo}`:''}${r.photo&&r.n>r.photo?' · ':''}${r.n>r.photo?`글 ${r.n-r.photo}`:''}</td>

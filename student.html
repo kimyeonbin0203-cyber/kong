@@ -457,8 +457,8 @@ function markNew(){if(PV||!ST.data)return;const k='kong-seen-'+ST.prof.sid,ts=(S
   try{localStorage.setItem(k,JSON.stringify(ts))}catch(e){}}
 const isNew=t=>ST.newT&&ST.newT.has(tkey(t));
 // 숙제 완료 체크: 바로 화면에 반영, 선생님 앱이 받아서 기록에 넣음
-// 중학생은 숙제 완료 체크 못 함(확인만, 2026-12-18 사용자) — 선생님이 출석표에서 체크
-const noTk=()=>/^중/.test(String(ST.data&&ST.data.grade||'').trim()),canTk=t=>!!(t&&t.id&&!PV&&!noTk());
+// 학생 숙제 완료 체크는 기본 막음(확인만, 2026-12-18 사용자). 선생님이 출석표에서 '학생 체크 허용'(시험 기간) 켜면 student_view.ck=1
+const noTk=()=>!(ST.data&&ST.data.ck),canTk=t=>!!(t&&t.id&&!PV&&!noTk());
 async function tick(id){if(PV||!id||noTk())return;const t=(eff().tasks||[]).find(x=>x.id===id);if(!t)return;const done=!t.done,ld=localDone();
   ld[id]={done,at:Date.now()};try{localStorage.setItem('kong-done-'+ST.prof.sid,JSON.stringify(ld))}catch(e){}
   ST.doneRows=(ST.doneRows||[]).filter(r=>r.tid!==id).concat([{tid:id,done}]);render();
