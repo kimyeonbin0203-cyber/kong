@@ -81,6 +81,7 @@ th{background:#F4F4F1}
   .stu tr{border:1px solid #eee;border-radius:8px;margin-bottom:8px;padding:6px 8px;position:relative}
   .stu td{border:none;padding:3px 2px}.stu td:last-child{position:absolute;top:4px;right:6px}}
 /* ── 대시보드 벤토 그리드 ── */
+.bt-clq{grid-column:1/-1}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .bento .card{margin:0;height:100%}
 .bt-head{grid-column:span 4}.bt-stat{grid-column:span 2}
@@ -1197,6 +1198,7 @@ dashboard(){
       <select id="qxT" aria-label="시험" style="color:#0B0B0C">${['1학기 중간','1학기 기말','2학기 중간','2학기 기말'].map(t=>`<option ${(S.qxT||(+today().slice(5,7)>=9||+today().slice(5,7)<3?'2학기 기말':'1학기 기말'))===t?'selected':''}>${t}</option>`).join('')}</select>
       <label class="b" style="cursor:pointer;padding:8px 12px;font-size:14px;color:#0B0B0C">사진 고르기<input type="file" accept="image/*" multiple hidden onchange="qxPhoto(this)"></label></div>
       <p class="muted" style="margin:6px 0 0;font-size:12px">카톡 사진은 '저장'한 뒤 갤러리에서 고르세요. 틀린 번호·점수를 읽어 학생 페이지에서 확인 후 저장해요.</p></div></div></div>
+  ${D.students.some(clReqOK)?`<div class="bt bt-clq">${clReqCard(date,1)}</div>`:''}
   </div>`
 },
 students(){
@@ -2469,11 +2471,13 @@ const clTime=(s,ds)=>{const r=(s.clinicReq||{})[wkMon(ds)];const x=clReqOK(s)&&A
 const clReqOK=s=>/^(중3|고)/.test(String(s&&s.grade||'').trim());
 function clDays(s,ds){const r=(s.clinicReq||{})[wkMon(ds)];if(clReqOK(s)&&Array.isArray(r))return r.map(x=>clP(x).d);return s.clinicDay!=null&&s.clinicDay!==''?[+s.clinicDay]:[]}
 const clinicToday=ds=>D.students.filter(s=>clDays(s,ds).includes(dayIdx(ds)));
-function clReqCard(date){const tw=wkMon(date),nw=addDays(tw,7),fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`;
+function clReqCard(date,dash){const tw=wkMon(date),nw=addDays(tw,7),fm=ds=>`${+ds.slice(5,7)}/${+ds.slice(8)}`;
   const wk=w=>{const by=DAYS.map(()=>[]),none=[];D.students.filter(clReqOK).forEach(s=>{const r=(s.clinicReq||{})[w];if(Array.isArray(r))r.map(clP).forEach(x=>by[x.d]&&by[x.d].push({s,t:x.t}));else none.push(s)});by.forEach(a=>a.sort((x,y)=>(x.t||'99').localeCompare(y.t||'99')||x.s.name.localeCompare(y.s.name,'ko')));return{by,none}};
   const box=(w,title)=>{const{by,none}=wk(w);return `<div class="clq"><h3>${title} <span class="muted" style="font-weight:500;font-size:12.5px">${fm(w)}(월) ~ ${fm(addDays(w,6))}(일)</span></h3>
     <div class="clq-g">${DAYS.map((d,i)=>by[i].length||i<6?`<div class="clq-d"><b>${d}</b><span class="clq-n">${by[i].length}명</span><div>${by[i].map(x=>`<span class="badge">${x.t?`<b class="clq-t">${esc(x.t)}</b> `:''}${esc(x.s.name)}</span>`).join(' ')||'<span class="muted">-</span>'}</div></div>`:'').join('')}</div>
     <p class="muted" style="margin:8px 0 0;font-size:13px">신청 안 함 ${none.length}명${none.length?`: ${none.map(s=>esc(s.name)+(s.clinicDay!=null&&s.clinicDay!==''?`(고정 ${DAYS[s.clinicDay]})`:'')).join(', ')}`:''}</p></div>`};
+  // 대시보드용(2026-12-19 사용자): 다음 주 예약 현황만
+  if(dash)return `<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px"><h2 style="margin:0">다음 주 클리닉 예약</h2><button class="b g" onclick="S.wdDate=today();goTab('words')">자세히</button></div>${box(nw,'다음 주')}</div>`;
   return `<div class="card"><h2>클리닉 신청 현황</h2><p class="muted" style="margin:-4px 0 10px;font-size:13px">중3·고등 학생이 학생 화면 요약 탭에서 다음 주 클리닉 요일을 고르면 1분 안에 여기로 들어와요. 신청한 주는 신청 요일이 그 주 클리닉 날이 돼요(오늘 클리닉·알림에도 반영). 중2 이하는 고정 요일 그대로예요.</p>
   ${box(nw,'다음 주')}<details class="clq-tw"><summary>이번 주 신청 보기</summary>${box(tw,'이번 주')}</details></div>`}
 const weekOf=ds=>{const s=addDays(ds,-dayIdx(ds));return[s,addDays(s,6)]};
