@@ -81,7 +81,7 @@ th{background:#F4F4F1}
   .stu tr{border:1px solid #eee;border-radius:8px;margin-bottom:8px;padding:6px 8px;position:relative}
   .stu td{border:none;padding:3px 2px}.stu td:last-child{position:absolute;top:4px;right:6px}}
 /* ── 대시보드 벤토 그리드 ── */
-.bt-clq{grid-column:1/-1}
+.bt-cal{display:flex;flex-direction:column;gap:14px}.bt-cal>.card:last-child{flex:1}
 .bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}
 .bento .card{margin:0;height:100%}
 .bt-head{grid-column:span 4}.bt-stat{grid-column:span 2}
@@ -1185,7 +1185,7 @@ dashboard(){
   ${(cl=>`<div class="bt bt-stat"><div class="card bstat bcl" role="button" tabindex="0" onclick="S.wdDate='${date}';S.wdGrp='__today';goTab('words')" onkeydown="if(event.key==='Enter')this.click()"><span>오늘 클리닉</span><b>${cl.length}명</b><small>${cl.length?cl.map(s=>[clTime(s,date),s]).sort((x,y)=>(x[0]||'99').localeCompare(y[0]||'99')).map(([t,s])=>`<i>${esc(s.name)}${t?` <em>${esc(t)}</em>`:''}</i>`).join(', '):'오늘은 없어요'}</small></div></div>`)(clinicStuOn(date))}
   ${!D.students.length?'<div class="bt bt-note"><div class="card">학생을 등록하면 출결과 숙제 현황을 확인할 수 있습니다. <button class="b" onclick="goTab(\'students\')">학생 등록</button></div></div>':''}
   <div class="bt bt-today">${todayCard(date,classes)}</div>
-  <div class="bt bt-cal">${twoWeeks()}</div>
+  <div class="bt bt-cal">${D.students.some(clReqOK)?`<div class="bt-clq">${clReqCard(date,1)}</div>`:''}${twoWeeks()}</div>
   <div class="bt bt-hw"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">숙제 현황 <span class="muted" style="font-weight:400">${pending.length}건${unchk?` · 검사 전 ${unchk}`:' · 검사 끝'}</span></h2><button class="b g" onclick="goTab('attendance')">출석표</button></div>
     <div id="hwList" style="max-height:430px;overflow-y:auto">${pending.map(t=>`<div class="hw-row" style="grid-template-columns:auto 1fr auto auto;cursor:default"><b>${esc(sname(t.sid))}</b><span>${esc(t.title)}</span><small class="${hwDue(t)<date&&!t.st?'late':''}" title="${esc(t.date)} 낸 숙제">${hwDue(t)<date?'기한 지남 · ':'오늘까지 · '}${esc(t.date.slice(5))} 숙제</small><span class="hw-mk" style="overflow:visible">${hwMarks(t)}</span></div>`).join('')||'<p class="muted" style="margin:0">오늘까지 검사할 숙제가 없습니다. (오늘 낸 숙제는 다음 수업까지)</p>'}</div></div></div>
   <div class="bt bt-quick"><div class="card"><h2>빠른 작업</h2><div class="quick">
@@ -1198,7 +1198,6 @@ dashboard(){
       <select id="qxT" aria-label="시험" style="color:#0B0B0C">${['1학기 중간','1학기 기말','2학기 중간','2학기 기말'].map(t=>`<option ${(S.qxT||(+today().slice(5,7)>=9||+today().slice(5,7)<3?'2학기 기말':'1학기 기말'))===t?'selected':''}>${t}</option>`).join('')}</select>
       <label class="b" style="cursor:pointer;padding:8px 12px;font-size:14px;color:#0B0B0C">사진 고르기<input type="file" accept="image/*" multiple hidden onchange="qxPhoto(this)"></label></div>
       <p class="muted" style="margin:6px 0 0;font-size:12px">카톡 사진은 '저장'한 뒤 갤러리에서 고르세요. 틀린 번호·점수를 읽어 학생 페이지에서 확인 후 저장해요.</p></div></div></div>
-  ${D.students.some(clReqOK)?`<div class="bt bt-clq">${clReqCard(date,1)}</div>`:''}
   </div>`
 },
 students(){
