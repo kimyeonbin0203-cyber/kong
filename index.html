@@ -848,7 +848,8 @@ async function sbStart(){sbGate(null);MODE='connecting';render();setSync('connec
 // 클리닉 신청 기간(2026-12-19 사용자): 다음 주 신청은 이번 주 월 0시 ~ 토 오후 2시(한국 시간). 늦게 들어온 신청은 무시(5분 여유)
 // 수업 있는 요일 클리닉 신청은 무시(2026-12-19 사용자)
 const clsOn=(st,d)=>D.timetable.some(c=>c.day===d&&(c.sids&&c.sids.length?c.sids.includes(st.id):true));
-const clWinOK=(w,at)=>{if(!at)return true;const t=Date.parse(at),a=Date.parse(addDays(w,-7)+'T00:00:00+09:00'),b=Date.parse(addDays(w,-2)+'T14:05:00+09:00');return !(t<a-300000||t>b)};
+const CL_EXT={'2026-12-21':'2026-12-20T18:00:00+09:00'}; // 마감 연장(student.html CR_EXT와 같게)
+const clWinOK=(w,at)=>{if(!at)return true;const t=Date.parse(at),a=Date.parse(addDays(w,-7)+'T00:00:00+09:00'),b=CL_EXT[w]?Date.parse(CL_EXT[w])+300000:Date.parse(addDays(w,-2)+'T14:05:00+09:00');return !(t<a-300000||t>b)};
 async function sbLoadMarks(){if(MODE!=='online'||document.hidden||SBS.markBusy||SYNC.busy||SYNC.timer)return;SBS.markBusy=true;
   try{const rows=await sbRest('GET','student_marks?select=sid,hid,wrong,at&limit=500');if(!rows||!rows.length)return;let ch=0;
     const nos=w=>(Array.isArray(w)?w:[]).map(x=>/^\d+$/.test(String(x))?+x:String(x));
