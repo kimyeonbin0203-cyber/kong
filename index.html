@@ -846,13 +846,15 @@ async function sbStart(){sbGate(null);MODE='connecting';render();setSync('connec
 // 학생이 학생 페이지에서 누른 숙제 완료 체크 → 숙제 기록에 반영하고 그 줄은 지움 (학생 화면은 다시 게시되며 맞춰짐)
 // 학생이 학생 페이지에서 직접 채점한 것(student_marks: 틀린 번호) → 인쇄 자료 채점 기록(analyses via prn:)으로
 // 클리닉 신청 기간(2026-12-19 사용자): 다음 주 신청은 이번 주 월 0시 ~ 토 오후 2시(한국 시간). 늦게 들어온 신청은 무시(5분 여유)
+// 수업 있는 요일 클리닉 신청은 무시(2026-12-19 사용자)
+const clsOn=(st,d)=>D.timetable.some(c=>c.day===d&&(c.sids&&c.sids.length?c.sids.includes(st.id):true));
 const clWinOK=(w,at)=>{if(!at)return true;const t=Date.parse(at),a=Date.parse(addDays(w,-7)+'T00:00:00+09:00'),b=Date.parse(addDays(w,-2)+'T14:05:00+09:00');return !(t<a-300000||t>b)};
 async function sbLoadMarks(){if(MODE!=='online'||document.hidden||SBS.markBusy||SYNC.busy||SYNC.timer)return;SBS.markBusy=true;
   try{const rows=await sbRest('GET','student_marks?select=sid,hid,wrong,at&limit=500');if(!rows||!rows.length)return;let ch=0;
     const nos=w=>(Array.isArray(w)?w:[]).map(x=>/^\d+$/.test(String(x))?+x:String(x));
     for(const r of rows){const h=D.handouts.find(x=>x.id===r.hid);
       if(String(r.hid).startsWith('cl:')){const st=D.students.find(x=>x.id===r.sid),w=r.hid.slice(3);
-        if(st&&/^\d{4}-\d\d-\d\d$/.test(w)&&clWinOK(w,r.at)){const c=st.clinicReq=st.clinicReq||{},old=addDays(wkMon(today()),-63);const seen=new Set();c[w]=(Array.isArray(r.wrong)?r.wrong:[]).map(clP).filter(x=>x.d>=0&&x.d<7&&!seen.has(x.d)&&seen.add(x.d)).sort((a,b)=>a.d-b.d).map(x=>x.t?x.d+'@'+x.t:x.d);Object.keys(c).forEach(k=>{if(k<old)delete c[k]});ch++}}
+        if(st&&/^\d{4}-\d\d-\d\d$/.test(w)&&clWinOK(w,r.at)){const c=st.clinicReq=st.clinicReq||{},old=addDays(wkMon(today()),-63);const seen=new Set();c[w]=(Array.isArray(r.wrong)?r.wrong:[]).map(clP).filter(x=>x.d>=0&&x.d<7&&!clsOn(st,x.d)&&!seen.has(x.d)&&seen.add(x.d)).sort((a,b)=>a.d-b.d).map(x=>x.t?x.d+'@'+x.t:x.d);Object.keys(c).forEach(k=>{if(k<old)delete c[k]});ch++}}
       else if(String(r.hid).startsWith('tk:')){const t=D.tasks.find(x=>x.id===r.hid.slice(3)&&x.sid===r.sid);
         if(t){t.wrong=nos(r.wrong);t.done=true;t.st='o';t.chkAt=t.chkAt||today();t.wrongAt=today();t.byStu=1;const a=hwApply(t);if(a){const e=D.analyses.find(x=>x.via===a.via&&x.sid===t.sid);if(e)e.byStu=1}ch++}}
       else if(h&&(h.sids||[]).includes(r.sid)&&(h.items||[]).length&&D.students.some(s=>s.id===r.sid)){const via='prn:'+h.id,a={...prnAnalysis(h,r.sid,Array.isArray(r.wrong)?r.wrong:[]),byStu:1},ex=D.analyses.find(x=>x.via===via&&x.sid===r.sid);
