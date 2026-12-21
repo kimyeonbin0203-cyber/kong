@@ -271,6 +271,8 @@ body.xmas main,body.xmas aside{position:relative;z-index:1}
 #wsk .wd span.nw{animation:wskPop .6s .35s cubic-bezier(.2,1.6,.4,1) both}
 #wsk button{border:0;border-radius:999px;background:#243233;color:#FFF8EE;font-weight:800;font-size:16px;padding:12px 34px;cursor:pointer}
 #wsk .sp{position:absolute;pointer-events:none;font-size:22px;animation:wskSp 1.2s ease-out forwards}
+#wsk .fl.sa{margin-top:8px;animation:wskGrow .9s cubic-bezier(.2,1.5,.4,1) both,wskFl 1.4s .9s ease-in-out infinite;filter:drop-shadow(0 6px 14px rgba(142,47,47,.4))}
+@keyframes wskGrow{from{transform:scale(.15);opacity:0}}
 @keyframes wskIn{from{opacity:0}}
 @keyframes wskPop{from{transform:scale(.4);opacity:0}}
 @keyframes wskFl{0%,100%{transform:scale(1) rotate(-3deg)}50%{transform:scale(1.12,1.18) rotate(3deg)}}
@@ -544,7 +546,7 @@ function todayCard(d){const ci=classInfo(d),w=lastWord(d),fail=wFail(w),nx=w&&(f
     <div class="td-w td-nx" data-go="sc" role="link" tabindex="0" onclick="goTap(event)" aria-label="단어시험 기록 보기"><span class="td-ic">📖</span><div><small>${fail?'다음 시간에 다시 볼 단어':'다음 시간까지 외울 단어'+guess}</small><b>${esc(nx)}</b></div></div>`
     :`<div class="td-w" data-go="sc" role="link" tabindex="0" onclick="goTap(event)" aria-label="단어시험 기록 보기"><span class="td-ic">📖</span><div><small>${ci&&ci.today?'오늘 단어시험 · 외울 범위':'다음 단어시험 · 외울 범위'}${fail?'':guess}</small><b>${nx?esc(nx)+(fail?' (다시)':''):'선생님이 알려 줄 거예요'}</b>${w?`<em>지난번 ${esc(w.lesson)}${wScore(w)?' · '+esc(wScore(w)):''} (${md(w.date)})</em>`:''}</div></div>`;
   const dl=t=>{const x=due(t);return x<T?'<span class="late">밀림</span>':x===T?'<span class="tdue">오늘까지</span>':`<span class="tdue2">${md(x)}까지</span>`};
-  return `<div class="card today"><div class="td-h"><h2>오늘 할 것</h2>${(st=>st&&st.n?`<button class="wsk-chip" onclick="wskShow(wStreak(eff()),false)" aria-label="단어 연속 기록 ${st.n}번">🔥 ${st.n}</button>`:'')(wStreak(d))}${ci?`<span class="td-c${ci.today?' on':''}" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기">${esc(ci.txt)}</span>`:''}</div>
+  return `<div class="card today"><div class="td-h"><h2>오늘 할 것</h2>${(st=>st&&st.n?`<button class="wsk-chip" onclick="wskShow(wStreak(eff()),false)" aria-label="단어 연속 기록 ${st.n}번">${wIc()} ${st.n}</button>`:'')(wStreak(d))}${ci?`<span class="td-c${ci.today?' on':''}" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기">${esc(ci.txt)}</span>`:''}</div>
     ${wbox}
     <div class="td-hw" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><small>해야 할 숙제 ${todo.length?todo.length+'개':''}</small>${todo.length?`<ul>${todo.slice(0,4).map(t=>`<li>${canTk(t)?ckBtn(t):'<span class="td-ic">📝</span>'}<div class="t"><b>${esc(t.title)}</b>${isNew(t)?' '+NEWB:''}<div class="td-d">${dl(t)}</div></div></li>`).join('')}</ul>${todo.length>4?`<button class="link" onclick="go('hw')">숙제 ${todo.length}개 모두 보기 →</button>`:''}`:'<p>남은 숙제가 없어요 👏</p>'}</div></div>`}
 // 요약
@@ -849,21 +851,23 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
 // ── 단어 연속 기록 (듀오링고 불꽃처럼, 2026-12-21 사용자) ──
 // 단어시험 본 날 = 1번. 한 주(월~일) 목표 3번. 지난주들이 3번 이상이면 연속이 이어지고, 3번 못 채운 주가 있으면 거기서 끊김
 const WGOAL=3;
+// 12월(크리스마스 스킨)엔 불꽃 대신 산타, 연속 번호가 클수록 산타가 커짐 (2026-12-21 사용자)
+const wIc=()=>document.body.classList.contains('xmas')?'🎅':'🔥',wSz=n=>Math.round(Math.min(118,56+n*5));
 function wStreak(d){const ds=[...new Set(((d&&d.words)||[]).filter(w=>w&&w.date&&(String(w.lesson||'').trim()||String(w.score||'').trim())).map(w=>String(w.date).slice(0,10)))].sort();
   if(!ds.length)return null;const by={};ds.forEach(x=>{const m=monOf(x);(by[m]=by[m]||[]).push(x)});
   const cur=monOf(today()),wk=(by[cur]||[]).length;let n=wk,w=addD(cur,-7),weeks=wk>=WGOAL?1:0;
   while(by[w]&&by[w].length>=WGOAL){n+=by[w].length;weeks++;w=addD(w,-7)}
   return{n,wk,weeks,last:ds[ds.length-1],days:(by[cur]||[]).map(x=>(new Date(x).getDay()+6)%7)}}
 function wskShow(st,isNew){if(!st)return;document.getElementById('wsk')?.remove();
-  const D7=['월','화','수','목','금','토','일'],dots=Array.from({length:Math.max(WGOAL,st.wk)},(_,i)=>{const on=i<st.wk;return`<span class="${on?'on':''}${isNew&&i===st.wk-1?' nw':''}">${on?'🔥':i+1}</span>`}).join('');
+  const D7=['월','화','수','목','금','토','일'],dots=Array.from({length:Math.max(WGOAL,st.wk)},(_,i)=>{const on=i<st.wk;return`<span class="${on?'on':''}${isNew&&i===st.wk-1?' nw':''}">${on?wIc():i+1}</span>`}).join('');
   const done=st.wk>=WGOAL,msg=done?(st.wk===WGOAL&&isNew?'이번 주 목표 3번 달성! 🎉':'이번 주 목표 달성! 계속 가 보자'):`이번 주 ${st.wk}번째! 목표까지 ${WGOAL-st.wk}번 남았어`;
   const el=document.createElement('div');el.id='wsk';el.setAttribute('role','dialog');el.setAttribute('aria-label','단어 연속 기록');
-  el.innerHTML=`<div class="wk"><div class="fl" aria-hidden="true">🔥</div><div class="n">${st.n}<small>번 연속</small></div><h3>${isNew?'단어 외우기 완료!':'단어 연속 기록'}</h3><p>${msg}${st.weeks>1?`<br>${st.weeks}주째 목표를 채우는 중이야 💪`:''}<br><span style="font-size:12.5px;color:#7A8586">한 주에 3번 채우면 불꽃이 계속 이어져요</span></p><div class="wd">${dots}</div><button type="button">좋아!</button></div>`;
+  const ic=wIc();el.innerHTML=`<div class="wk"><div class="fl${ic==='🎅'?' sa':''}" aria-hidden="true" style="font-size:${wSz(st.n)}px">${ic}</div><div class="n">${st.n}<small>번 연속</small></div><h3>${isNew?'단어 외우기 완료!':'단어 연속 기록'}</h3><p>${msg}${st.weeks>1?`<br>${st.weeks}주째 목표를 채우는 중이야 💪`:''}<br><span style="font-size:12.5px;color:#7A8586">한 주에 3번 채우면 연속 기록이 계속 이어져요</span></p><div class="wd">${dots}</div><button type="button">좋아!</button></div>`;
   const close=()=>{el.remove();document.removeEventListener('keydown',esc2)},esc2=e=>{if(e.key==='Escape')close()};
   el.addEventListener('click',e=>{if(e.target===el||e.target.tagName==='BUTTON')close()});document.addEventListener('keydown',esc2);document.body.appendChild(el);
   el.querySelector('button').focus({preventScroll:true});
   if(isNew&&!matchMedia('(prefers-reduced-motion:reduce)').matches){const fl=el.querySelector('.fl').getBoundingClientRect();
-    for(let i=0;i<12;i++){const sp=document.createElement('span');sp.className='sp';sp.textContent=['🔥','✨','⭐'][i%3];const a=i/12*Math.PI*2;
+    for(let i=0;i<12;i++){const sp=document.createElement('span');sp.className='sp';sp.textContent=(wIc()==='🎅'?['🎁','❄️','⭐']:['🔥','✨','⭐'])[i%3];const a=i/12*Math.PI*2;
       sp.style.left=(fl.left+fl.width/2-11)+'px';sp.style.top=(fl.top+fl.height/2-11)+'px';sp.style.setProperty('--x',Math.cos(a)*120+'px');sp.style.setProperty('--y',Math.sin(a)*120+'px');sp.style.animationDelay=(i%4)*.05+'s';el.appendChild(sp)}}
   try{navigator.vibrate&&navigator.vibrate(isNew?[30,40,30]:0)}catch(e){}}
 // 새 단어 기록이 생기면(선생님 입력·클리닉실 기록) 한 번 띄움. 기기마다 마지막으로 본 날짜를 기억
