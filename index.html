@@ -1998,8 +1998,15 @@ function parseCsv(t){const rows=[];let row=[],f='',q=false;t=t.replace(/^﻿/,''
     else if(c==='"')q=true;else if(c===','){row.push(f);f=''}else if(c==='\n'||c==='\r'){if(c==='\r'&&t[i+1]==='\n')i++;row.push(f);rows.push(row);row=[];f=''}else f+=c}
   if(f||row.length){row.push(f);rows.push(row)}return rows.filter(r=>r.some(x=>x.trim()))}
 // 자료 받을 그룹: 반(시간표) + 교과서별(전체, 학년별). slots = 그 학생들이 듣는 수업(다음 수업일 계산용)
+// 자료를 줄 날짜의 그 주 클리닉 학생(신청·고정·추가 포함)
+const hgIds=(g,date)=>g.kind==='cl'?clinicIdsOn(addDays(wkMon(date||today()),g.d)):g.ids;
 function handoutGroups(){const cg=classGroups(),out=cg.map(g=>({key:gKey(g),label:g.label,ids:g.ids,slots:g.slots,kind:'class'}));
   const slotsFor=ids=>cg.filter(g=>g.ids.some(i=>ids.includes(i))).flatMap(g=>g.slots);
+  // 학년 전체·요일별 클리닉 (2026-12-21 사용자). 클리닉 학생은 줄 날짜가 있는 주 기준으로 hgIds가 다시 셈
+  {const go=g=>(/^초/.test(g)?0:/^중/.test(g)?1:2)*10+(+String(g).replace(/\D/g,'')||0);
+   [...new Set(D.students.map(s=>s.grade).filter(Boolean))].sort((a,b)=>go(a)-go(b)).forEach(gr=>{const ids=D.students.filter(s=>s.grade===gr).map(s=>s.id).sort();
+     out.push({key:'__gr:'+gr,label:`${gr} 전체 · ${ids.length}명`,ids,slots:slotsFor(ids),kind:'gr',grade:gr})});
+   for(let d=0;d<6;d++){const ids=hgIds({kind:'cl',d},today());out.push({key:'__cl:'+d,label:`${DAYS[d]} 클리닉 · ${ids.length}명`,ids,slots:[],kind:'cl',d})}}
   const seen={};(D.settings.textbooks||[]).forEach(t=>{const k=`${t.pub}|${t.author||''}`;if(seen[k])return;seen[k]=1;
     const studs=D.students.filter(s=>{const x=textbookFor(s);return x&&`${x.pub}|${x.author||''}`===k});if(!studs.length)return;
     const lab=tbTxt(t),grades=[...new Set(studs.map(s=>s.grade))].sort();
@@ -2047,7 +2054,7 @@ function loadPrints(inp){const f=inp.files[0];if(!f)return;f.text().then(t=>{con
 // 그룹을 바꾸면 줄 날짜를 그 학생들의 다음 수업일로
 function prSetGroup(i,k){const p=S.prn[i],g=handoutGroups().find(x=>x.key===k);p.gk=k;p.guessed=false;if(g)p.give=nextGive(g,p.date);render()}
 // 줄 날짜 기본값: 그 학생들의 가장 가까운 수업 — 정규 수업과 보강 등 일정(시험 제외) 중 빠른 날
-function nextGive(g,from){if(g.kind==='ev')return g.date;const ev=D.events.filter(e=>e.type!=='시험'&&e.date>=from&&(e.sids||[]).some(i=>g.ids.includes(i))).map(e=>e.date).sort()[0];
+function nextGive(g,from){if(g.kind==='ev')return g.date;if(g.kind==='cl')return addDays(from,(g.d-dayIdx(from)+7)%7);const ev=D.events.filter(e=>e.type!=='시험'&&e.date>=from&&(e.sids||[]).some(i=>g.ids.includes(i))).map(e=>e.date).sort()[0];
   const ns=g.slots.length?nextSession(g,from):null;return [ev,ns].filter(Boolean).sort()[0]||from}
 function savePrints(){let n=0,skip=0,ls=0,hw=0;(S.prn||[]).forEach((p,i)=>{const dt=document.getElementById('prd'+i);if(dt&&dt.value)p.give=dt.value;
     const us=document.getElementById('pru'+i);if(us)p.use=us.value;
@@ -2060,7 +2067,7 @@ function savePrints(){let n=0,skip=0,ls=0,hw=0;(S.prn||[]).forEach((p,i)=>{const
        if(old.use){const u=old.use;old.use=null;handoutUse(old,u)}
        if(!D.handouts.some(h=>h.date===old.date&&h.doc===was))D.lessons.forEach(l=>{if(l.date===old.date){const c=s=>String(s||'').split(', ').filter(x=>x&&x!==was).join(', ');l.text=c(l.text);const w=c(l.hw);if(w!==String(l.hw||'')){l.hw=w;syncLessonHw(l)}}});
        D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);n++;return}}
-    const h={id:uid(),date:p.give,printedAt:`${p.date} ${p.time}`,doc:p.doc,pages:p.pages,cls:g?g.label.replace(/ · \d+명$/,''):'반 미정',sids:g?g.ids:[]};
+    const h={id:uid(),date:p.give,printedAt:`${p.date} ${p.time}`,doc:p.doc,pages:p.pages,cls:g?g.label.replace(/ · \d+명$/,''):'반 미정',sids:g?[...hgIds(g,p.give)]:[]};
     D.handouts.push(h);n++;if(p.use&&handoutUse(h,p.use)){if(p.use!=='hw')ls++;if(p.use!=='lesson')hw++}});
   const d=S.prn&&S.prn[0]?S.prn[0].give:S.evDate;S.prn=null;S.evDate=d;S.calMonth=d.slice(0,7);if(n)save();render();alert(`자료 ${n}건 저장`+(ls?` · 진도 ${ls}건`:'')+(hw?` · 숙제 ${hw}건`:'')+(skip?` · 빼기 ${skip}건`:''))}
 const md2=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`;
@@ -2072,7 +2079,7 @@ function handoutCard(){const P=S.prn,day=S.evDate,saved=D.handouts.filter(h=>h.d
   <div class="row"><label class="b" style="padding:8px 14px;cursor:pointer;font-size:14px">인쇄 기록 파일(.csv) 올리기<input type="file" accept=".csv,text/csv" hidden onchange="loadPrints(this)"></label></div>
   ${P?`<div class="prl">${P.map((p,i)=>`<div class="pri ${p.gk==='__skip'?'skip':''}">
       <div class="pri-h"><b>${esc(p.doc)}</b><span class="muted">${p.pages?`${p.pages}쪽 · `:''}${esc(p.date.slice(5))} ${esc(p.time)} 인쇄</span><button class="x" style="margin-left:auto" title="이 문서를 목록에서 지우기 (저장 안 함)" onclick="prRemove(${i})">✕ 지우기</button></div>
-      <div class="pri-f"><select onchange="prSetGroup(${i},this.value)" class="${p.gk?'':'unset'}"><option value="" ${!p.gk?'selected':''}>반 미정 — 골라 주세요</option>${(hgs=>`<optgroup label="반별">${hgs.filter(g=>g.kind==='class').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="보강·일정별">${hgs.filter(g=>g.kind==='ev').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="교과서별">${hgs.filter(g=>g.kind==='tb').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="학생별 (한 명만)">${hgs.filter(g=>g.kind==='stu').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}${g.sub?` · ${esc(g.sub)}`:''}</option>`).join('')}</optgroup>`)(handoutGroups())}<option value="__skip" ${p.gk==='__skip'?'selected':''}>저장 안 함 (수업 자료 아님)</option></select>
+      <div class="pri-f"><select onchange="prSetGroup(${i},this.value)" class="${p.gk?'':'unset'}"><option value="" ${!p.gk?'selected':''}>반 미정 — 골라 주세요</option>${(hgs=>`<optgroup label="반별">${hgs.filter(g=>g.kind==='class').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="학년 전체">${hgs.filter(g=>g.kind==='gr').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="클리닉">${hgs.filter(g=>g.kind==='cl').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="보강·일정별">${hgs.filter(g=>g.kind==='ev').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="교과서별">${hgs.filter(g=>g.kind==='tb').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}</option>`).join('')}</optgroup><optgroup label="학생별 (한 명만)">${hgs.filter(g=>g.kind==='stu').map(g=>`<option value="${esc(g.key)}" ${g.key===p.gk?'selected':''}>${esc(g.label)}${g.sub?` · ${esc(g.sub)}`:''}</option>`).join('')}</optgroup>`)(handoutGroups())}<option value="__skip" ${p.gk==='__skip'?'selected':''}>저장 안 함 (수업 자료 아님)</option></select>
       <label class="muted" style="font-size:13px;white-space:nowrap">줄 날짜 <input type="date" id="prd${i}" value="${esc(p.give)}"></label>
       <select id="pru${i}" aria-label="용도" title="이 자료를 그날 진도·숙제로 기록">${[['lesson','진도로 기록'],['hw','숙제로 내줌'],['both','진도+숙제'],['','기록만']].map(([v,l])=>`<option value="${v}" ${(p.use??'lesson')===v?'selected':''}>${l}</option>`).join('')}</select>${p.guessed?'<span class="badge">자동으로 고름</span>':''}</div></div>`).join('')}</div>
     <div class="row" style="margin-top:10px"><button class="b" onclick="savePrints()">저장</button><button class="b g" onclick="S.prn=null;render()">취소</button><span class="muted" style="font-size:13px">반·날짜를 확인하고 저장 · 개인 문서는 "저장 안 함"</span></div>`:''}
@@ -2740,11 +2747,11 @@ function handoutUse(h,use){const ids=(h.sids||[]).length?h.sids:[];if(!ids.lengt
 function handoutRegroup(id,key){const h=D.handouts.find(x=>x.id===id),g=handoutGroups().find(x=>x.key===key);if(!h||!g)return;
   const use=h.use,via='prn:'+id,cut=s=>String(s||'').split(', ').filter(x=>x&&x!==h.doc).join(', ');
   if(use&&!D.handouts.some(x=>x.id!==id&&x.date===h.date&&x.doc===h.doc))D.lessons.filter(l=>l.date===h.date).forEach(l=>{const t=cut(l.text),w=cut(l.hw);if(t!==l.text)l.text=t;if(w!==String(l.hw||'')){l.hw=w;syncLessonHw(l)}});
-  D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);D.tasks=D.tasks.filter(t=>t.via!==via||g.ids.includes(t.sid));
-  h.cls=g.label.replace(/ · \d+명$/,'');h.sids=[...g.ids];h.use=null;if(use)handoutUse(h,use);save();render()}
+  D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);D.tasks=D.tasks.filter(t=>t.via!==via||hgIds(g,h.date).includes(t.sid));
+  h.cls=g.label.replace(/ · \d+명$/,'');h.sids=[...hgIds(g,h.date)];h.use=null;if(use)handoutUse(h,use);save();render()}
 // 반·학생 선택지 (한 번 그릴 때 한 번만 만듦)
 function hgOpts(){if(hgOpts.c)return hgOpts.c;const hgs=handoutGroups(),og=(k,l)=>{const a=hgs.filter(g=>g.kind===k);return a.length?`<optgroup label="${l}">${a.map(g=>`<option value="${esc(g.key)}">${esc(g.label)}${g.sub?` · ${esc(g.sub)}`:''}</option>`).join('')}</optgroup>`:''};
-  return hgOpts.c=og('class','반별')+og('ev','보강·일정별')+og('tb','교과서별')+og('stu','학생별 (한 명만)')}
+  return hgOpts.c=og('class','반별')+og('gr','학년 전체')+og('cl','클리닉 (그 주 신청·고정 학생)')+og('ev','보강·일정별')+og('tb','교과서별')+og('stu','학생별 (한 명만)')}
 function handoutTo(id,use){const h=D.handouts.find(x=>x.id===id);if(!h)return;if(!handoutUse(h,use))return alert('반이 정해진 자료만 넣을 수 있어요');save();render();alert(use==='hw'?'숙제로 추가':'진도로 기록')}
 function attTeams(date,day){if(lsnFill(date))save();
   const teams=[...D.timetable.filter(t=>t.day===dayIdx(date)).sort((a,b)=>a.start.localeCompare(b.start))
