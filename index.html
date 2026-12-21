@@ -618,6 +618,9 @@ body.xmas main{position:relative;z-index:1}body.xmas aside{z-index:2}
 @media print{#xsnow,#xdeer{display:none}}
 body .ck-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 14px;border:1px dashed #E8817E;border-radius:14px;background:#FFF3EF;color:#243233;font-size:14px}
 body .ck-bar .b{flex:0 0 auto}
+body .ho-cl{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap;font-size:12.5px;color:#243233;margin:0 4px}
+body .ho-cl button{border:1px solid #E8C9C4;background:#fff;color:#243233;border-radius:999px;padding:2px 8px;font-size:12px;cursor:pointer;line-height:1.4}
+body .ho-cl button.on{background:#FCE1DE;border-color:#E8817E;color:#B4534F;font-weight:700}
 </style>
 </head>
 <body>
@@ -2089,6 +2092,7 @@ function handoutCard(){const P=S.prn,day=S.evDate,saved=D.handouts.filter(h=>h.d
       ${h.sids&&h.sids.length?`${h.use==='lesson'||h.use==='both'?'':`<button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="handoutTo('${h.id}','lesson')">진도로</button>`}${h.use==='hw'||h.use==='both'?'':` <button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="handoutTo('${h.id}','hw')">숙제로</button>`}`:''}
       <button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="hoOpen('${h.id}')">문항${(h.items||[]).length?` ${h.items.length}`:''}</button>${(h.items||[]).length?` <button class="x" style="background:#EEF9C8;color:#4A4A4F" onclick="hoOpen('${h.id}','grade')">채점${(n=>n?` ${n}명`:'')(D.analyses.filter(a=>a.via==='prn:'+h.id).length)}</button>`:''}
       ${h.file?`<button class="x" style="background:#D9EBE1;color:#243233" title="${esc(h.file.n)}" onclick="hoFileOpen('${h.id}')">📎 파일</button>`:''}<label class="x" style="background:#FFF3EF;color:#243233;cursor:pointer" title="문제지 파일을 올리면 학생 페이지에서 열어 보고 직접 채점해요">${S.hoUp===h.id?'올리는 중…':h.file?'파일 바꾸기':'📎 파일 올리기'}<input type="file" accept=".pdf,image/*" hidden onchange="hoUpload('${h.id}',this)"></label>
+      <span class="ho-cl" title="클리닉에서도 준 자료면 요일을 눌러 표시 (여러 개 가능)">🩺 클리닉${DAYS.slice(0,6).map((d,i)=>`<button class="${(h.cl||[]).includes(i)?'on':''}" onclick="hoClTog('${h.id}',${i})" aria-pressed="${(h.cl||[]).includes(i)}">${d}</button>`).join('')}</span>
       <select onchange="handoutRegroup('${h.id}',this.value)" aria-label="누구 자료인지 바꾸기" title="누구 자료인지 바꾸기" style="color:#0B0B0C;font-size:12.5px;padding:3px 6px;max-width:170px"><option value="">👥 반·학생 바꾸기</option>${hgOpts()}</select>
       <button class="x" onclick="delHandout('${h.id}')">${S.delHo===h.id?'한 번 더 누르면 삭제':'삭제'}</button></li>`).join('')}</ul></div>`).join('')
     :'<p class="muted" style="margin:0">이날 나눠줄 자료가 없어요.</p>'}${(()=>{/* 이날 인쇄했지만 다른 날 주는 자료도 보여 줌(2026-12-21 사용자) */const pr=D.handouts.filter(h=>h.date!==day&&String(h.printedAt||'').slice(0,10)===day).sort((a,b)=>String(a.printedAt).localeCompare(String(b.printedAt)));
@@ -2749,6 +2753,8 @@ function handoutRegroup(id,key){const h=D.handouts.find(x=>x.id===id),g=handoutG
   if(use&&!D.handouts.some(x=>x.id!==id&&x.date===h.date&&x.doc===h.doc))D.lessons.filter(l=>l.date===h.date).forEach(l=>{const t=cut(l.text),w=cut(l.hw);if(t!==l.text)l.text=t;if(w!==String(l.hw||'')){l.hw=w;syncLessonHw(l)}});
   D.lessons=D.lessons.filter(l=>l.text||l.hw||l.memo||l.off);D.tasks=D.tasks.filter(t=>t.via!==via||hgIds(g,h.date).includes(t.sid));
   h.cls=g.label.replace(/ · \d+명$/,'');h.sids=[...hgIds(g,h.date)];h.use=null;if(use)handoutUse(h,use);save();render()}
+// 자료에 '클리닉에서도 줌' 요일 표시(여러 개) — h.cl=[요일 0~5] (2026-12-21 사용자)
+function hoClTog(id,d){const h=D.handouts.find(x=>x.id===id);if(!h)return;const a=new Set(h.cl||[]);a.has(d)?a.delete(d):a.add(d);h.cl=[...a].sort();if(!h.cl.length)delete h.cl;save();render()}
 // 반·학생 선택지 (한 번 그릴 때 한 번만 만듦)
 function hgOpts(){if(hgOpts.c)return hgOpts.c;const hgs=handoutGroups(),og=(k,l)=>{const a=hgs.filter(g=>g.kind===k);return a.length?`<optgroup label="${l}">${a.map(g=>`<option value="${esc(g.key)}">${esc(g.label)}${g.sub?` · ${esc(g.sub)}`:''}</option>`).join('')}</optgroup>`:''};
   return hgOpts.c=og('class','반별')+og('gr','학년 전체')+og('cl','클리닉 (그 주 신청·고정 학생)')+og('ev','보강·일정별')+og('tb','교과서별')+og('stu','학생별 (한 명만)')}
