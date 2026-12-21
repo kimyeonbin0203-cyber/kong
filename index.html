@@ -2063,6 +2063,7 @@ function savePrints(){let n=0,skip=0,ls=0,hw=0;(S.prn||[]).forEach((p,i)=>{const
     const h={id:uid(),date:p.give,printedAt:`${p.date} ${p.time}`,doc:p.doc,pages:p.pages,cls:g?g.label.replace(/ · \d+명$/,''):'반 미정',sids:g?g.ids:[]};
     D.handouts.push(h);n++;if(p.use&&handoutUse(h,p.use)){if(p.use!=='hw')ls++;if(p.use!=='lesson')hw++}});
   const d=S.prn&&S.prn[0]?S.prn[0].give:S.evDate;S.prn=null;S.evDate=d;S.calMonth=d.slice(0,7);if(n)save();render();alert(`자료 ${n}건 저장`+(ls?` · 진도 ${ls}건`:'')+(hw?` · 숙제 ${hw}건`:'')+(skip?` · 빼기 ${skip}건`:''))}
+const md2=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`;
 function handoutCard(){const P=S.prn,day=S.evDate,saved=D.handouts.filter(h=>h.date===day).sort((a,b)=>String(a.printedAt||a.time||'').localeCompare(String(b.printedAt||b.time||'')));
   const dayCls=d=>D.timetable.filter(c=>c.day===dayIdx(d)).sort((a,b)=>a.start.localeCompare(b.start));
   const groups={};saved.forEach(h=>(groups[h.cls]=groups[h.cls]||{sids:h.sids,items:[]}).items.push(h));
@@ -2083,7 +2084,8 @@ function handoutCard(){const P=S.prn,day=S.evDate,saved=D.handouts.filter(h=>h.d
       ${h.file?`<button class="x" style="background:#D9EBE1;color:#243233" title="${esc(h.file.n)}" onclick="hoFileOpen('${h.id}')">📎 파일</button>`:''}<label class="x" style="background:#FFF3EF;color:#243233;cursor:pointer" title="문제지 파일을 올리면 학생 페이지에서 열어 보고 직접 채점해요">${S.hoUp===h.id?'올리는 중…':h.file?'파일 바꾸기':'📎 파일 올리기'}<input type="file" accept=".pdf,image/*" hidden onchange="hoUpload('${h.id}',this)"></label>
       <select onchange="handoutRegroup('${h.id}',this.value)" aria-label="누구 자료인지 바꾸기" title="누구 자료인지 바꾸기" style="color:#0B0B0C;font-size:12.5px;padding:3px 6px;max-width:170px"><option value="">👥 반·학생 바꾸기</option>${hgOpts()}</select>
       <button class="x" onclick="delHandout('${h.id}')">${S.delHo===h.id?'한 번 더 누르면 삭제':'삭제'}</button></li>`).join('')}</ul></div>`).join('')
-    :'<p class="muted" style="margin:0">이날 저장된 인쇄 기록이 없어요.</p>'}${hoSheet()}</div>`}
+    :'<p class="muted" style="margin:0">이날 나눠줄 자료가 없어요.</p>'}${(()=>{/* 이날 인쇄했지만 다른 날 주는 자료도 보여 줌(2026-12-21 사용자) */const pr=D.handouts.filter(h=>h.date!==day&&String(h.printedAt||'').slice(0,10)===day).sort((a,b)=>String(a.printedAt).localeCompare(String(b.printedAt)));
+    return pr.length?`<h3 style="font-size:15px;margin:14px 0 6px">${esc(day)} 인쇄한 자료 <span class="muted" style="font-weight:400;font-size:13px">· 다른 날 나눠줄 것</span></h3><ul style="margin:0;padding-left:18px">${pr.map(h=>`<li>${esc(h.doc)} <span class="muted">${esc(String(h.printedAt).slice(11))} 인쇄 · ${esc(h.cls||'')}</span> <button class="x" style="background:#FCE1DE;color:#243233" onclick="S.evDate='${esc(h.date)}';S.calMonth='${esc(h.date.slice(0,7))}';render()">${esc(md2(h.date))} 자료로 가기 →</button></li>`).join('')}</ul>`:''})()}${hoSheet()}</div>`}
 function prDay(n){S.evDate=addDays(S.evDate||today(),n);S.calMonth=S.evDate.slice(0,7);render()}
 // ── 인쇄 자료 문항표 → 채점(틀린 번호) → 유형·난이도 정답률·향후 학습계획 (v68) ──
 // handout.items=[{no,type,level}], 채점 결과는 D.analyses에 via:'prn:<handoutId>' 로 학생마다 하나(다시 채점하면 덮어씀)
