@@ -228,6 +228,40 @@ li .t.tap{cursor:pointer}
 .rf{display:block;margin:8px auto 0;background:#FFFFFF;border:none;box-shadow:0 1px 0 var(--line);color:var(--ink);border-radius:999px;padding:8px 16px;font-size:13px;cursor:pointer;min-height:40px}
 @media(max-width:360px){.wrap{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}.card{padding:14px 16px;border-radius:22px}.tile{padding:14px;border-radius:22px}.tile.w2 b{font-size:34px}.tile b{font-size:26px}.ring{width:70px;height:70px}.tabs{padding:0 4px;left:6px;right:6px}.tabs button{padding:10px 0;font-size:12.5px;letter-spacing:-.02em}.hi h1{font-size:22px}}
 @media(min-width:600px){.card{padding:22px 24px}}
+/* ── 연빈쌤 20문 20답 (2026-12-25) ── */
+#qz{position:fixed;inset:0;z-index:10001;background:#1F3A30;color:#FFF5E3;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;padding:calc(env(safe-area-inset-top,0px) + 18px) 16px calc(env(safe-area-inset-bottom,0px) + 18px)}
+#qz .in{width:100%;max-width:460px;margin:auto;display:flex;flex-direction:column}
+#qz .play{margin-top:0}
+#qz .bx{background:#FFF8EE;color:#243233;border-radius:22px;padding:22px 18px;text-align:center;display:grid;gap:14px}
+#qz h2{margin:0;font-size:24px;color:#243233}#qz p{margin:0;font-size:15px;color:#4A5556;line-height:1.5}
+#qz .em{font-size:52px;line-height:1}
+#qz ul{list-style:none;margin:0;padding:0;text-align:left;display:grid;gap:9px;font-size:15px}
+#qz .go{border:0;border-radius:999px;background:#8E2F2F;color:#FFFFFF;font:inherit;font-size:18px;font-weight:800;padding:15px 18px;width:100%;cursor:pointer}
+#qz .no{border:0;background:transparent;color:#5A6464;font:inherit;font-size:15px;padding:8px;cursor:pointer}
+#qz .cn{font-size:120px;font-weight:900;color:#E9C46A;line-height:1;text-align:center}
+#qz .qh{display:flex;justify-content:space-between;align-items:center;font-weight:800;margin-bottom:10px}
+#qz .se{font-size:30px;font-variant-numeric:tabular-nums}
+#qz .br{height:12px;background:#38564A;border-radius:99px;overflow:hidden;margin-bottom:16px}
+#qz .br i{display:block;height:100%;background:#E9C46A;border-radius:99px;transform-origin:left}
+#qz.low .br i{background:#F1A19F}#qz.low .se{color:#F1A19F}
+#qz .qt{background:#FFF8EE;color:#243233;border-radius:22px;padding:18px;font-size:21px;font-weight:800;min-height:104px;display:flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all}
+#qz .op{display:grid;gap:10px;margin-top:14px}
+#qz .op button{border:0;background:#FFFFFF;color:#243233;border-radius:16px;min-height:62px;padding:10px 48px 10px 16px;font:inherit;font-size:17px;font-weight:700;text-align:left;cursor:pointer;position:relative;transition:transform .12s,opacity .15s,background .1s;touch-action:manipulation}
+#qz .op button:active{transform:scale(.97)}
+#qz .op.on button{pointer-events:none;opacity:.35}
+#qz .op.on .pk{opacity:1;background:#E9C46A;box-shadow:0 0 0 4px #FFFFFF;animation:qzPk .3s ease-out}
+#qz .op .pk::after{content:'✓';position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:24px;font-weight:900}
+@keyframes qzPk{0%{transform:scale(.94)}55%{transform:scale(1.04)}100%{transform:scale(1)}}
+#qz .ms{min-height:24px;margin-top:12px;text-align:center;font-size:14px;color:#FFE9C7}
+#qzCard:empty{display:none}.qzs{font-size:28px;font-weight:800;line-height:1.1}.qzs b{font-size:60px;font-weight:900;color:#8E2F2F}
+.qzc{background:#F7E7B8!important;color:#243233}.qzc h2{margin:0 0 6px;color:#243233}.qzc p{margin:0 0 12px;color:#4A4636;font-size:14px}
+.qzc .b{width:100%;background:#8E2F2F!important;color:#FFFFFF!important}
+.qzc ol{list-style:none;margin:10px 0;padding:0}.qzc li{display:flex;gap:10px;align-items:center;padding:8px;border-radius:12px;color:#243233}
+.qzc li.me{background:#FFF8EE}.qzc li b{flex:1;min-width:0;overflow-wrap:anywhere}.qzc li small{color:#5A5542}
+.qzc summary{cursor:pointer;font-weight:700;color:#243233}.qzc .rv{border-top:1px solid #DCC98F;padding:8px 0;font-size:14px;color:#243233}
+.qzc .ok{color:#1F6B45;font-weight:800}.qzc .ng{color:#A3231B;font-weight:800}
+@media (prefers-reduced-motion:reduce){#qz .op.on .pk{animation:none}}
+@media print{#qz{display:none}}
 /* ── 크리스마스 스킨 B '전나무 밤' (body.xmas) ── */
 body.xmas{--bg:#1F3A30;--lav:#F6D6D3;--lav-t:#7E2626;--peach:#F7E7B8;--peach-t:#6B4A0B;--mint:#D5E8DC;--mint-t:#24563F;--pur:#D9534F;--link:#9E2E2E;--line:#EADFCB;--accent:#D9534F;background:#1F3A30}
 body.xmas header,body.xmas .hi h1,body.xmas .brand{color:#FFF5E3}body.xmas .hi small,body.xmas .brand small{color:#E9C46A}
@@ -449,7 +483,7 @@ async function load(first){if(first)msgView('불러오는 중…');
         (pr&&pr.role==='teacher'?'<a class="b" href="index.html" style="text-align:center;text-decoration:none;margin-bottom:8px">선생님 앱으로</a>':'')+'<button class="b g" onclick="logout()">로그아웃</button>')}
     ST.prof=pr;const q='&sid=eq.'+encodeURIComponent(pr.sid);
     const [v,rm,dn,mk]=await Promise.all([rest('student_view?select=data,updated_at'+q),rest('clinic_room_s?select=data'+q).catch(()=>null),rest('student_done?select=tid,done,at'+q).catch(()=>null),rest('student_marks?select=hid,wrong'+q).catch(()=>null)]);
-    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.marks={};(mk||[]).forEach(r=>ST.marks[r.hid]=r.wrong||[]);ST.loadedAt=Date.now();markNew();render();pushInit()}
+    ST.data=v&&v[0]?v[0].data:null;ST.upd=v&&v[0]?v[0].updated_at:null;ST.room=rm&&rm[0]?rm[0].data:null;ST.doneRows=dn||[];ST.marks={};(mk||[]).forEach(r=>ST.marks[r.hid]=r.wrong||[]);ST.loadedAt=Date.now();markNew();render();pushInit();qzLoad()}
   catch(e){if(e.status===401&&!ST.sess)return loginView('다시 로그인해 주세요');
     if(first||!ST.data)msgView('기록을 불러오지 못했어요',esc(e.message),'<button class="b" onclick="load(true)" style="margin-bottom:8px">다시 시도</button><button class="b g" onclick="logout()">로그아웃</button>')}}
 // 미리보기 끝내고 선생님 앱으로: 새 창으로 열렸으면 닫고, 안 닫히면 선생님 앱 학생 탭으로 이동
@@ -630,7 +664,7 @@ function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scor
   const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
   const ls=sc[0],ty=typeStats(d.analyses||[]).map(t=>({...t,r:pct(t.correct,t.total)}));
   const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.filter(t=>t.type!=='기타').sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
-  return `${todayCard(d)}${pushCard(d)}${crCard(d)}<div class="bento">
+  return `<div id="qzCard">${qzCard()}</div>${todayCard(d)}${pushCard(d)}${crCard(d)}<div class="bento">
     <div class="tile lav w2" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기"><div style="display:flex;flex-direction:column;gap:6px"><span>${+m.slice(5)}월 출석</span><b>${ar!=null?ar+'%':'-'}</b><small>${an2?`수업 ${an2}회 중 ${ap+al}회 출석`:'아직 기록 없음'}</small></div>
       <svg class="ring" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="none" stroke="#FFFFFF" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#E8817E" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} 214" transform="rotate(-90 43 43)"${dash?'':' opacity="0"'}/></svg></div>
     <div class="tile peach" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><span>숙제 완료</span><b>${s.hn?`${s.hd}<i> / ${s.hn}</i>`:'-'}</b><small>${p.length?`밀린 숙제 ${p.length}개`:'밀린 숙제 없음'}</small></div>
@@ -848,6 +882,41 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&
   // 뒤로가기 캐시 등으로 페이지가 그대로 돌아오면 표시 원래대로
   addEventListener('pageshow',()=>{on=false;y0=null;hide()});
 })();
+// ── 연빈쌤 20문 20답 (2026-12-25 사용자): 문제·정답·채점·시간은 모두 서버(supabase/quiz.sql). 한 사람 한 번, 새로고침하면 풀던 문제부터 ──
+const QN='①②③④',qSec=ms=>(ms/1000).toFixed(1)+'초';
+async function qzLoad(){if(PV||!ST.prof||!ST.prof.sid)return;try{ST.qz=await rpc('quiz_me',{})}catch(e){return}qzPaint()}
+function qzPaint(){const e=$('qzCard');if(!e)return;const open=e.querySelector('details')?.open,h=qzCard();if(e.dataset.h===h)return;e.dataset.h=h;e.innerHTML=h;if(open&&e.querySelector('details'))e.querySelector('details').open=true}
+function qzCard(){const z=ST.qz;if(!z||!(z.open||z.started||z.shown))return '';const w=b=>`<div class="card qzc"><h2>🎄 연빈쌤 20문 20답</h2>${b}</div>`;
+  if(z.shown)return w(`${z.done?`<p>내 순위 <b style="font-size:26px;color:#8E2F2F">${+z.rank}등</b> · ${+z.score}점 / ${+z.total}점 · ${qSec(z.ms)}</p>`:'<p>퀴즈가 끝났어요.</p>'}
+    <b>🏆 TOP 3</b><ol>${(z.top||[]).map((r,i)=>`<li class="${r.me?'me':''}"><span>${['🥇','🥈','🥉'][i]}</span><b>${esc(r.name)}</b><span>${+r.score}점</span><small>${qSec(r.ms)}</small></li>`).join('')}</ol>
+    ${z.rev?`<details><summary>정답 확인</summary>${z.rev.map((x,i)=>{const ok=x.m===x.a;return`<div class="rv">${i+1}. ${esc(x.q)}<br><span class="${ok?'ok':'ng'}">${ok?'맞음':'틀림'}</span> 정답 ${QN[x.a-1]} ${esc(x.o[x.a-1])}${ok?'':` · 내 답 ${x.m?QN[x.m-1]+' '+esc(x.o[x.m-1]):'시간 초과'}`}</div>`}).join('')}</details>`:''}`);
+  if(z.done)return w(`<div class="qzs"><b>${+z.score}</b> / ${+z.total}</div><p style="margin:8px 0 0">랭킹이랑 정답은 선생님이 공개하면 여기에 나와요.</p>`);
+  return w(z.started?'<p>풀던 문제가 남아 있어요. 시간은 계속 가고 있어요!</p><button class="b" type="button" onclick="qzPlay()">이어서 풀기</button>':'<p>한 문제에 15초, 기회는 딱 한 번!</p><button class="b" type="button" onclick="qzOpen()">퀴즈 풀러 가기</button>')}
+let QZ=null;
+function qzBox(h){let e=$('qz');if(!e){e=document.createElement('div');e.id='qz';e.className='modal';e.setAttribute('role','dialog');e.setAttribute('aria-label','연빈쌤 20문 20답');document.body.appendChild(e)}e.classList.remove('low');e.innerHTML=h;return e}
+function qzClose(){if(QZ)clearInterval(QZ.t);QZ=null;$('qz')?.remove();qzLoad()}
+function qzOpen(){qzBox(`<div class="in"><div class="bx"><div class="em" aria-hidden="true">🎄</div><h2>연빈쌤 20문 20답</h2><ul><li>⏱ 한 문제에 <b>15초</b>, 문제 읽는 시간도 들어가요</li><li>👆 고르면 바로 다음 문제로 넘어가요</li><li>🚫 <b>기회는 한 번!</b> 나갔다 와도 처음부터 다시 못 풀어요</li><li>🏆 점수가 같으면 빨리 푼 사람이 이겨요</li></ul><button class="go" type="button" onclick="qzCount()">시작하기</button><button class="no" type="button" onclick="qzClose()">나중에 하기</button></div></div>`)}
+function qzCount(){let c=3;const f=()=>{if(!$('qz'))return;if(!c)return qzPlay();qzBox(`<div class="in"><div class="cn">${c--}</div></div>`);setTimeout(f,800)};f()}
+function qzPlay(){QZ={};qzBox('<div class="in"><p style="color:#FFF5E3;text-align:center">문제 가져오는 중…</p></div>');qzSend({})}
+// 답 보내기: 끊기면 같은 답으로 자동 재시도(서버가 문제 번호로 중복을 막음)
+async function qzSend(b,wait){const me=QZ;let r;for(let k=0;;k++){try{r=await Promise.all([rpc('quiz_go',b),k?0:new Promise(f=>setTimeout(f,wait||0))]).then(x=>x[0]);break}
+    catch(e){if(QZ!==me)return;if(k>=3||!e.net){const m=$('qzm')||$('qz').querySelector('p');me.retry=b;m.innerHTML=`${esc(e.message)} <button type="button" class="go" style="margin-top:10px" onclick="this.disabled=true;qzSend(QZ.retry)">다시 보내기</button>`;return}
+      const m=$('qzm');if(m)m.textContent='연결이 느려요. 다시 보내는 중…';await new Promise(f=>setTimeout(f,900))}}
+  if(QZ!==me)return;if(r&&r.done)return qzDone();
+  if(!r||r.err)return qzEnd(r&&r.err==='closed'?'아직 시작 전이에요. 선생님이 시작하면 다시 눌러 줘!':r&&r.err==='over'?'퀴즈가 끝났어요.':'다시 로그인해 주세요.');
+  qzAsk(r)}
+function qzAsk(r){const e=qzBox(`<div class="in play"><div class="qh"><span>${+r.n} / ${+r.total}</span><span class="se" id="qzs"></span></div><div class="br"><i id="qzf"></i></div><div class="qt">${esc(r.q)}</div><div class="op">${r.o.map((o,k)=>`<button type="button" onclick="qzPick(${k+1})">${QN[k]} ${esc(o)}</button>`).join('')}</div><div class="ms" id="qzm" role="status"></div></div>`);
+  e.scrollTop=0;QZ.r=r;QZ.end=performance.now()+r.left;QZ.lock=0;clearInterval(QZ.t);
+  const f=()=>{const l=QZ?QZ.end-performance.now():0;if(!QZ)return;if(l<=0)return qzPick(0);$('qzs').textContent=Math.ceil(l/1000);$('qzf').style.transform=`scaleX(${Math.min(1,l/r.lim)})`;e.classList.toggle('low',l<=3000)};QZ.t=setInterval(f,100);f()}
+function qzPick(a){if(!QZ||QZ.lock)return;QZ.lock=1;clearInterval(QZ.t);const r=QZ.r,ms=a?Math.max(0,Math.min(r.lim,Math.round(r.lim-(QZ.end-performance.now())))):r.lim;
+  const o=$('qz').querySelector('.op');o.classList.add('on');if(a){o.children[a-1].classList.add('pk');try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}}else $('qzm').textContent='시간 초과!';
+  qzSend({p_n:r.n,p_a:a,p_ms:ms},400)}
+async function qzDone(){try{ST.qz=await rpc('quiz_me',{})}catch(e){}const z=ST.qz||{};qzPaint();
+  qzBox(`<div class="in"><div class="bx"><div class="em" aria-hidden="true">🎁</div><h2>다 풀었어!</h2>${z.done?`<div class="qzs"><b>${+z.score}</b> / ${+z.total}</div>${z.miss?`<p>시간 초과 ${+z.miss}문제</p>`:''}`:'<p>점수는 요약 화면에서 볼 수 있어요</p>'}<p>랭킹이랑 정답은 선생님이<br><b>한 번에 공개</b>하면 요약 화면에 나와요</p><button class="go" type="button" onclick="qzClose()">확인</button></div></div>`)}
+function qzEnd(t){qzBox(`<div class="in"><div class="bx"><h2>${esc(t)}</h2><button class="go" type="button" onclick="qzClose()">확인</button></div></div>`)}
+// 선생님이 시작·공개하면 20초 안에 카드가 바뀜 (공개된 뒤엔 멈춤)
+setInterval(()=>{if(!document.hidden&&!QZ&&today()<'2027-01-11'&&!(ST.qz&&ST.qz.shown))qzLoad()},20000);
+
 // ── 단어 연속 기록 (듀오링고 불꽃처럼, 2026-12-21 사용자) ──
 // 단어시험 본 날 = 1번. 한 주(월~일) 목표 3번. 지난주들이 3번 이상이면 연속이 이어지고, 3번 못 채운 주가 있으면 거기서 끊김
 const WGOAL=3;
@@ -871,7 +940,7 @@ function wskShow(st,isNew){if(!st)return;document.getElementById('wsk')?.remove(
       sp.style.left=(fl.left+fl.width/2-11)+'px';sp.style.top=(fl.top+fl.height/2-11)+'px';sp.style.setProperty('--x',Math.cos(a)*120+'px');sp.style.setProperty('--y',Math.sin(a)*120+'px');sp.style.animationDelay=(i%4)*.05+'s';el.appendChild(sp)}}
   try{navigator.vibrate&&navigator.vibrate(isNew?[30,40,30]:0)}catch(e){}}
 // 새 단어 기록이 생기면(선생님 입력·클리닉실 기록) 한 번 띄움. 기기마다 마지막으로 본 날짜를 기억
-function wskCheck(){try{if(PV||!ST.prof||!ST.prof.sid)return;const st=wStreak(eff());if(!st)return;const k='yb-wsk-'+ST.prof.sid,seen=localStorage.getItem(k);
+function wskCheck(){try{if(PV||$('qz')||!ST.prof||!ST.prof.sid)return;const st=wStreak(eff());if(!st)return;const k='yb-wsk-'+ST.prof.sid,seen=localStorage.getItem(k);
   if(seen===null){localStorage.setItem(k,st.last);if(st.last>=addD(today(),-2))setTimeout(()=>wskShow(st,true),600);return}
   if(st.last>seen){localStorage.setItem(k,st.last);setTimeout(()=>wskShow(st,true),600)}}catch(e){}}
 {const _r=render;render=function(){const x=_r.apply(this,arguments);wskCheck();return x}}
