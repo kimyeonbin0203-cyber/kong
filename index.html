@@ -2500,7 +2500,7 @@ async function qzAdm(act){if(MODE!=='online')return;try{const r=await sbRest('PO
 function qzPaint(){const e=$('qzCard');if(!e)return;const o=e.querySelector('details')?.open;e.innerHTML=qzCard();if(o&&e.querySelector('details'))e.querySelector('details').open=true}
 function qzShow(b){if(!qzArm){qzArm=1;b.textContent='한 번 더 누르면 공개 (되돌릴 수 없어요)';setTimeout(()=>{if(qzArm){qzArm=0;qzPaint()}},4000);return}qzArm=0;b.disabled=true;qzAdm('show')}
 function qzCard(){const z=QZT;if(!z||today()>'2027-01-10')return '';const dn=z.rows.filter(r=>r.done),ing=z.rows.filter(r=>!r.done&&r.n),no=z.rows.filter(r=>!r.done&&!r.n),nm=r=>esc(sname(r.sid)||r.name||'');
-  return `<div class="card qzt"><h2>🎄 20문 20답 <span class="muted" style="font-weight:400">${z.shown?'랭킹 공개됨':z.open?'진행 중':'시작 전 · 학생에게 안 보여요'}</span></h2>
+  return `<div class="card qzt"><h2>🎅 연빈산타의 퀴즈쇼 <span class="muted" style="font-weight:400">${z.shown?'랭킹 공개됨':z.open?'진행 중':'시작 전 · 학생에게 안 보여요'}</span></h2>
     <p class="muted">제출 ${dn.length}명${ing.length?` · 푸는 중 ${ing.map(r=>`${nm(r)}(${+r.n}번)`).join(', ')}`:''}${no.length?` · 안 푼 학생 ${no.length}명`:''}</p>
     ${dn.length?`<ol>${dn.map((r,i)=>`<li><span>${['🥇','🥈','🥉'][i]||i+1}</span><b>${nm(r)}</b><span>${+r.score}점</span><small>${(r.ms/1000).toFixed(1)}초</small></li>`).join('')}</ol>`:''}
     ${no.length?`<details><summary>안 푼 학생 보기</summary><p>${no.map(nm).join(', ')}</p></details>`:''}
