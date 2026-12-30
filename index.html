@@ -58,6 +58,10 @@ th{background:#F4F4F1}
 .picks{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:14px;margin-bottom:10px}
 .picks label{cursor:pointer;white-space:nowrap}
 .tt td,.tt th{text-align:center;vertical-align:top;border:1px solid #eee}
+.anb{border:0;background:#F1A19F;color:#243233;border-radius:999px;font:inherit;font-size:14px;font-weight:700;padding:10px 16px;margin-top:12px;cursor:pointer;display:block;width:fit-content;align-self:flex-start;justify-self:start}@media(max-width:420px){.bhead:has(.xtg) .anb{margin-bottom:28px}}
+#ttEd textarea{width:100%;box-sizing:border-box;min-height:96px;resize:vertical;font:inherit;font-size:16px;font-weight:400;background:#FFFFFF;color:#243233;border:1px solid #D8CDBD;border-radius:12px;padding:10px 12px}
+#ttEd .an-q{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ttEd .an-q button,#ttEd .an-l button{border:1px solid #243233;background:#FFFFFF;color:#243233;border-radius:999px;font:inherit;font-size:13px;font-weight:700;padding:6px 12px;cursor:pointer}
+#ttEd .an-l div{border-top:1px solid #EFE8DD;padding:10px 0;font-size:14px;white-space:pre-line;overflow-wrap:anywhere}#ttEd .an-l small{display:block;color:#5A6464;margin-bottom:2px}#ttEd .an-l button{margin-top:6px;font-size:12px;padding:4px 10px}
 .tt-e{border:0;background:#243233;color:#FFF8EE;border-radius:999px;font:inherit;font-size:12px;font-weight:700;padding:4px 10px;cursor:pointer}
 .tt-n{margin-top:4px;padding-top:4px;border-top:1px dashed #C9A9A5;font-size:12px;color:#8E3B38}.tt-n button{border:0;background:#FFFFFF;color:#243233;border-radius:999px;font:inherit;font-size:12px;padding:3px 8px;cursor:pointer}
 #ttEd{position:fixed;inset:0;z-index:85;background:rgba(17,17,17,.5);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -1009,6 +1013,7 @@ function buildStudentView(sid){const st=D.students.find(s=>s.id===sid);if(!st)re
     ho:D.handouts.filter(h=>(h.sids||[]).includes(sid)&&inR(h.date)).sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-40).map(h=>{const a=D.analyses.find(x=>x.via==='prn:'+h.id&&x.sid===sid);
       return{id:h.id,date:h.date,doc:String(h.doc||''),nos:(h.items||[]).map(q=>String(q.no)),...itOf(h.items,h.doc),...(h.file?{f:h.file.p}:{}),...(a?{g:1,w:(a.qs||[]).filter(q=>!q.ok).map(q=>String(q.no)),...(a.byStu?{me:1}:{})}:{})}}),
     hwg:D.tasks.filter(t=>t.sid===sid&&t.id&&inR(t.date)&&!hwHo(t)).sort((a,b)=>a.date.localeCompare(b.date)).slice(-30).map(t=>({id:t.id,date:t.date,doc:String(t.title||''),nos:(t.items||[]).map(q=>String(q.no)),...itOf(t.items),...(t.wrong?{g:1,w:t.wrong.map(String)}:{})})),
+    ...(l=>l.length?{ann:l}:{})((D.settings.notices||[]).filter(n=>n.sids.includes(sid)&&n.at.slice(0,10)>=addDays(today(),-14)).map(n=>({id:n.id,at:n.at,t:n.text}))),
     comments,stats,monthlyLessons:+D.settings.monthlyLessons||8,
     plan:plan?{diag:plan.diag,weak:plan.keep?[]:plan.weak.map(t=>({type:t.type,r:Math.round(t.r*100)})),plan:plan.plan.map(x=>({type:x.type,freq:x.freq,n:x.n,step:lvStep(x),tip:x.tip}))}:null};
   // 줄 하나 200KB 아래로: 넘으면 오래된 분석의 문항 목록부터 뺌
@@ -1204,7 +1209,7 @@ dashboard(){
   return `<div class="bento">
   <div class="bt bt-head"><div class="card bhead"><small>오늘도 살자...</small>
     <div class="bhead-date">${mo}월 ${dd}일 <span>${DAYS[dayIdx(date)]}요일</span></div>
-    <p>수업 ${classes.length}개${todayEv?` · 일정 ${todayEv}개`:''}${pending.length?` · 밀린 숙제 ${pending.length}건`:''}</p>${+date.slice(5,7)===12?`<button class="xtg" onclick="xmasToggle()">${xmasOff()?'🎄 크리스마스 스킨 켜기':'❄ 스킨 끄기'}</button>`:''}</div></div>
+    <p>수업 ${classes.length}개${todayEv?` · 일정 ${todayEv}개`:''}${pending.length?` · 밀린 숙제 ${pending.length}건`:''}</p>${+date.slice(5,7)===12?`<button class="xtg" onclick="xmasToggle()">${xmasOff()?'🎄 크리스마스 스킨 켜기':'❄ 스킨 끄기'}</button>`:''}${SBMODE?'<button class="anb" onclick="annOpen()">📢 학생 공지 보내기</button>':''}</div></div>
   ${stat('전체 학생',D.students.length+'명','등록됨')}
   ${stat('출석 · 지각',`${count('present')}<i>/</i>${count('late')}`,'오늘')}
   ${stat('결석',count('absent')+'명','오늘',count('absent')?'warn':'')}
@@ -2929,6 +2934,34 @@ function ttSave(del,btn){const{t,from,v}=ttForm();if(!t){ttClose();return alert(
   if(from>today())list.forEach(([id,val])=>{D.settings.ttNext=[...(D.settings.ttNext||[]).filter(n=>!(n.id===id&&n.from===from)),{id,from,t:val}]});
   else list.forEach(([id,val])=>ttCommit(id,val&&JSON.parse(JSON.stringify(val)),from));
   hwDue.c={};ttClose();save();render();alert(from>today()?`${+from.slice(5,7)}/${+from.slice(8)}부터 바뀌게 예약했어요`:del?'수업을 삭제했어요':'시간표를 바꿨어요')}
+// ── 학생 공지 (2026-12-30 사용자): settings.notices[{id,at,text,sids,got[]}](최근 30개) → student_view.ann(2주) + 휴대폰 알림(class-remind?ann=1, 선생님 토큰 필요) ──
+function annOpen(){ttClose();const gs={};D.students.forEach(s=>(gs[s.grade||'기타']=gs[s.grade||'기타']||[]).push(s));
+  const ks=Object.keys(gs).sort((a,b)=>'초중고'.indexOf(a[0])-'초중고'.indexOf(b[0])||a.localeCompare(b,'ko',{numeric:true}));
+  const o=document.createElement('div');o.id='ttEd';o.dataset.nid=uid();o.setAttribute('role','dialog');o.setAttribute('aria-modal','true');o.setAttribute('aria-label','학생 공지');
+  o.innerHTML=`<div class="te"><div class="te-h"><h2>학생 공지</h2><button class="te-x" onclick="ttClose()" aria-label="닫기">✕</button></div>
+    <div class="te-b"><label>공지 내용<textarea id="anT" maxlength="300" placeholder="예: 내일 수업은 5시에 시작해요!"></textarea></label>
+    <div><b>받을 학생 <span id="anN"></span></b><div class="an-q"><button onclick="annPick('*')">전체</button>${ks.map(g=>`<button onclick="annPick('${esc(g)}')">${esc(g)}</button>`).join('')}<button onclick="annPick('')">모두 빼기</button></div>
+    ${ks.map(g=>`<div class="te-g"><span>${esc(g)}</span><div>${gs[g].map(s=>`<label><input type="checkbox" class="te-s" value="${esc(s.id)}" data-g="${esc(g)}" checked onchange="annCnt()"><span>${esc(s.name)}</span></label>`).join('')}</div></div>`).join('')}</div>
+    <p class="te-m" id="anM"></p><div class="an-l" id="anL"></div></div>
+    <div class="te-f"><span></span><button class="b" id="anB" onclick="annSend()">보내기</button></div></div>`;
+  document.addEventListener('keydown',ttKey);document.body.appendChild(o);annCnt();annList();$('anT').focus();
+  sbGetAll('push_subs?select=sid&order=endpoint',1000).then(r=>{SBS.annOn=new Set(r.map(x=>x.sid));if($('anM'))annCnt()}).catch(()=>{})}
+function annPick(g){document.querySelectorAll('#ttEd .te-s').forEach(c=>c.checked=g==='*'||c.dataset.g===g);annCnt()}
+function annCnt(){const ids=checked('te-s'),off=SBS.annOn?ids.filter(i=>!SBS.annOn.has(i)):[];$('anN').textContent=ids.length+'명';
+  $('anM').textContent=off.length?`🔕 알림을 안 켠 학생 ${off.length}명: ${off.map(sname).join(', ')}\n휴대폰 알림은 안 가고, 학생 페이지를 열면 공지가 보여요.`:'학생 페이지 맨 위에도 2주 동안 보여요.';
+  const b=$('anB');if(!b.disabled)b.textContent=ids.length?ids.length+'명에게 보내기':'보내기'}
+function annList(){const el=$('anL');if(!el)return;const l=(D.settings.notices||[]).slice().reverse();
+  el.innerHTML=l.length?`<b>보낸 공지</b>${l.map(n=>{const d=new Date(n.at);return `<div><small>${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')} · ${n.sids.length}명${n.got?` · 알림 ${n.got.length}명`:''}</small>${esc(n.text)}<br><button onclick="annDel('${esc(n.id)}',this)">학생 화면에서 지우기</button></div>`}).join('')}`:''}
+function annDel(id,b){if(!b.dataset.a){b.dataset.a=1;b.textContent='한 번 더 누르면 지워요';return}D.settings.notices=(D.settings.notices||[]).filter(n=>n.id!==id);save();sbQueueSV();annList();alert('공지를 지웠어요 (이미 간 휴대폰 알림은 못 지워요)')}
+async function annSend(){const text=$('anT').value.trim(),sids=checked('te-s'),id=$('ttEd').dataset.nid,b=$('anB');if(b.disabled)return;
+  if(!text)return alert('공지 내용을 써 주세요');if(!sids.length)return alert('받을 학생을 골라 주세요');if(MODE!=='online')return alert('인터넷에 연결된 뒤 보내 주세요');
+  b.disabled=true;b.textContent='보내는 중…';const n={id,at:new Date().toISOString(),text,sids};
+  D.settings.notices=[...(D.settings.notices||[]).filter(x=>x.id!==id),n].slice(-30);save();
+  try{await sbPublishSV();const tk=await sbToken();
+    const r=await sbFetch(SB_URL+'/functions/v1/class-remind?ann=1',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+tk},body:JSON.stringify({id,text,sids})}),j=await r.json();
+    if(!j||!j.ok||!Array.isArray(j.got))throw new Error((j&&(j.why||j.err))||r.status);
+    const m=(D.settings.notices||[]).find(x=>x.id===id);if(m)m.got=j.got;save();ttClose();alert(`공지했어요 · 휴대폰 알림 ${j.got.length}명 / ${sids.length}명`)}
+  catch(e){console.warn('ann',e);b.disabled=false;if($('anB'))annCnt();annList();alert('학생 화면엔 올렸는데 휴대폰 알림을 보내지 못했어요. 보내기를 다시 눌러 주세요')}}
 // 수업명을 비우면 고른 학생 학년으로 (예: 중3, 섞이면 중2·중3)
 const ttAuto=ids=>[...new Set(D.students.filter(s=>ids.includes(s.id)).map(s=>s.grade).filter(Boolean))].sort((a,b)=>'초중고'.indexOf(a[0])-'초중고'.indexOf(b[0])||a.localeCompare(b,'ko',{numeric:true})).join('·')||(ids.length?'수업':'');
 function addClass(){const t=$('ttl').value.trim()||ttAuto(checked('tt-s')),st=$('tst').value,en=$('ten').value;if(!st)return alert('시작 시간을 입력하세요');if(!t)return alert('학생을 고르거나 수업명을 입력하세요');

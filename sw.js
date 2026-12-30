@@ -1,5 +1,5 @@
-﻿// YeonBase ?쒕퉬?ㅼ썙而? ?붾㈃ ?뚯씪? ?ㅽ듃?뚰겕 ?곗꽑(??踰꾩쟾 諛붾줈 諛섏쁺), ?ㅽ봽?쇱씤?대㈃ ??ν빐 ??寃껋쑝濡??닿린
-const CACHE = 'kong-v227';
+// YeonBase 서비스워커: 화면 파일은 네트워크 우선(새 버전 바로 반영), 오프라인이면 저장해 둔 것으로 열기
+const CACHE = 'kong-v228';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './student.html', './student.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png', './icons/logo.svg'];
 
 self.addEventListener('install', e => {
@@ -21,12 +21,12 @@ self.addEventListener('fetch', e => {
   );
 });
 
-// ?섏뾽 30遺????뚮┝ (Supabase class-remind ?⑥닔媛 蹂대깂)
+// 휴대폰 알림 (Supabase class-remind 함수가 보냄)
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (x) { d = { body: e.data ? e.data.text() : '' }; }
   e.waitUntil(self.registration.showNotification(d.title || 'YeonBase', {
-    body: d.body || '?섏뾽 30遺???! 吏媛곹븯吏留?~', icon: './icons/icon-192.png', badge: './icons/icon-192.png',
+    body: d.body || 'YeonBase를 확인해 주세요', icon: './icons/icon-192.png', badge: './icons/icon-192.png',
     tag: d.tag || 'yb', renotify: true, data: { url: d.url || './student.html' }
   }));
 });
@@ -36,6 +36,6 @@ self.addEventListener('notificationclick', e => {
   const url = new URL((e.notification.data && e.notification.data.url) || './student.html', self.registration.scope).href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(l => {
     const c = l.find(w => w.url.includes('student.html'));
-    return c ? c.focus() : clients.openWindow(url);
+    return c ? c.focus().then(w => (w || c).postMessage('yb-load')) : clients.openWindow(url);
   }));
 });

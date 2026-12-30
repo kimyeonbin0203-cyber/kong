@@ -59,6 +59,7 @@ body.mini #mbar{transform:none;pointer-events:auto}
 @media(prefers-reduced-motion:reduce){.tabs,#mbar,.tabs button{transition:none!important;animation:none!important}}
 .card{position:relative;margin:12px 0 0;padding:18px 20px;border-radius:28px;color:#243233;background:#FFFFFF;box-shadow:0 1px 0 var(--line);overflow-wrap:anywhere}
 .card h2{margin:0 0 12px;font-size:16px}.card h3{margin:16px 0 6px;font-size:14.5px}
+.card.annc,body.xmas .card.annc{background:#FCE1DE;color:#243233}.annc p{margin:0;font-size:17px;font-weight:700;line-height:1.5;white-space:pre-line}.annc h2 span,.annc p span{font-size:13px;font-weight:400;color:#5A4A48}.annc details{margin-top:10px}.annc summary{cursor:pointer;font-size:13px;color:#5A4A48;padding:6px 0}.annc details p{font-size:14.5px;font-weight:400;margin-top:8px}
 .card.dark{background:#243233;color:#FFF8EE}.card.dark .muted{color:#EBCBC7}
 .muted{color:var(--muted);font-size:13px}
 .b{display:block;width:100%;min-height:50px;border:none;border-radius:999px;font-size:16px;font-weight:700;color:#FFF8EE;background:#243233;cursor:pointer;padding:12px 16px}
@@ -664,12 +665,16 @@ async function crSave(){const c=ST.cr;if(!crOpen()){render();toast(`신청 마�
       body:JSON.stringify({sid:ST.prof.sid,hid:'cl:'+c.w,wrong:v,at:new Date().toISOString()})});
     (ST.marks=ST.marks||{})['cl:'+c.w]=v;c.busy=0;render();toast(`클리닉 신청했어요 ✔\n다음 주 ${crTxt(v)}`)}
   catch(e){c.busy=0;render();toast('신청을 저장하지 못했어요. 인터넷을 확인하고 다시 눌러 주세요',1)}}
+// 선생님 공지 (student_view.ann, 최근 2주). 최신 것 크게, 나머지는 접음
+function annCard(d){const l=(d.ann||[]).slice().sort((a,b)=>String(b.at).localeCompare(String(a.at)));if(!l.length)return '';
+  const w=a=>{const x=new Date(a.at);return `${x.getMonth()+1}/${x.getDate()} ${String(x.getHours()).padStart(2,'0')}:${String(x.getMinutes()).padStart(2,'0')}`};
+  return `<div class="card annc"><h2>📢 연빈쌤 공지 <span>${w(l[0])}</span></h2><p>${esc(l[0].t)}</p>${l.length>1?`<details><summary>지난 공지 ${l.length-1}개</summary>${l.slice(1).map(a=>`<p><span>${w(a)}</span><br>${esc(a.t)}</p>`).join('')}</details>`:''}</div>`}
 function sumView(d){const m=today().slice(0,7),s=(d.stats||{})[m]||{},sc=(d.scores||[]).slice(-3).reverse(),p=pend(d),an=(d.analyses||[]).slice(-1)[0];
   const cms=Object.keys(d.comments||{}).sort().reverse(),lc=cms[0];
   const ap=+s.p||0,al=+s.l||0,an2=ap+al+(+s.a||0),ar=an2?Math.round((ap+al)/an2*100):null,dash=Math.round(213.6*(ar||0)/100);
   const ls=sc[0],ty=typeStats(d.analyses||[]).map(t=>({...t,r:pct(t.correct,t.total)}));
   const N=ty.reduce((a,t)=>a+t.total,0),C=ty.reduce((a,t)=>a+t.correct,0),wk=ty.filter(t=>t.type!=='기타').sort((a,b)=>a.r-b.r||b.total-a.total).slice(0,4);
-  return `<div id="qzCard">${qzCard()}</div>${todayCard(d)}${pushCard(d)}${crCard(d)}<div class="bento">
+  return `${annCard(d)}<div id="qzCard">${qzCard()}</div>${todayCard(d)}${pushCard(d)}${crCard(d)}<div class="bento">
     <div class="tile lav w2" data-go="att" role="link" tabindex="0" onclick="goTap(event)" aria-label="출결 보기"><div style="display:flex;flex-direction:column;gap:6px"><span>${+m.slice(5)}월 출석</span><b>${ar!=null?ar+'%':'-'}</b><small>${an2?`수업 ${an2}회 중 ${ap+al}회 출석`:'아직 기록 없음'}</small></div>
       <svg class="ring" width="86" height="86" viewBox="0 0 86 86" aria-hidden="true"><circle cx="43" cy="43" r="34" fill="none" stroke="#FFFFFF" stroke-width="12"/><circle cx="43" cy="43" r="34" fill="none" stroke="#E8817E" stroke-width="12" stroke-linecap="round" stroke-dasharray="${dash} 214" transform="rotate(-90 43 43)"${dash?'':' opacity="0"'}/></svg></div>
     <div class="tile peach" data-go="hw" role="link" tabindex="0" onclick="goTap(event)" aria-label="숙제 보기"><span>숙제 완료</span><b>${s.hn?`${s.hd}<i> / ${s.hn}</i>`:'-'}</b><small>${p.length?`밀린 숙제 ${p.length}개`:'밀린 숙제 없음'}</small></div>
@@ -856,6 +861,7 @@ async function changePw(e){e.preventDefault();const p0=$('p0').value,p1=$('p1').
   addEventListener('scroll',()=>{const y=scrollY,d=y-y0;y0=y;if(y<60){acc=0;return set(false)}
     acc=(Math.sign(d)===Math.sign(acc)?acc:0)+d;if(acc>24)set(true);else if(acc<-24)set(false)},{passive:true});
   document.addEventListener('click',e=>{if(document.body.classList.contains('mini')&&e.target.closest('#tabs')){e.preventDefault();e.stopPropagation();acc=0;set(false)}},true)})();
+if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('message',e=>{if(e.data==='yb-load'&&ST.prof)load()}); // 알림을 눌러 돌아오면 바로 새로 불러옴
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ST.prof&&Date.now()-ST.loadedAt>60000)load()});
 (function(){let s=null;try{s=JSON.parse(localStorage.getItem(PV?TKEY:SKEY)||'null')}catch(e){}
   if(s&&s.refresh_token&&s.user&&s.user.id){ST.sess=s;load(true)}
