@@ -1494,7 +1494,7 @@ schedule(){
   return `<div class="card"><h2>주간 수업 시간표 등록</h2>
   <div class="row"><select id="tday">${DAYS.map((d,i)=>`<option value="${i}">${d}요일</option>`).join('')}</select>
   <input type="time" id="tst" value="16:00"> ~ <input type="time" id="ten" value="17:00">
-  <input id="ttl" placeholder="반/수업명 (예: 초4 수학)" style="flex:1"><button class="b" onclick="addClass()">추가</button></div>
+  <input id="ttl" placeholder="반/수업명 (안 쓰면 학년으로)" style="flex:1"><button class="b" onclick="addClass()">추가</button></div>
   ${stuChecks('tt-s')}</div>
   <div class="card" style="overflow-x:auto"><h2>주간 시간표 <span class="muted" style="font-weight:400">수업마다 '수정'을 누르면 요일·시간·학생을 바꿀 수 있어요</span></h2><table class="tt"><tr><th style="width:70px">시간</th>${DAYS.map((d,i)=>`<th style="${i===6?'color:#e03131':i===5?'color:#1c7ed6':''}">${d}</th>`).join('')}</tr>
   ${times.map(tm=>`<tr><td><b>${esc(tm)}</b></td>${DAYS.map((_,i)=>`<td>${D.timetable.filter(t=>t.day===i&&t.start===tm).map(chip).join('')}</td>`).join('')}</tr>`).join('')||'<tr><td colspan=8 class="muted">등록된 수업이 없습니다.</td></tr>'}</table>
@@ -2916,7 +2916,7 @@ function ttDay(i){document.querySelectorAll('#ttEd .te-d button').forEach(b=>b.s
 // 시작 시간을 바꾸면 수업 길이는 그대로 두고 끝나는 시간도 같이 옮김
 function ttStart(el){const mm=v=>{const[h,m]=String(v).split(':').map(Number);return h*60+m},p=el.dataset.p,e=$('teE');
   if(el.value&&p&&e.value){const n=mm(e.value)+mm(el.value)-mm(p);if(n>0&&n<1440)e.value=`${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`}if(el.value)el.dataset.p=el.value;ttWarn()}
-function ttForm(){const id=$('ttEd').dataset.id,t=D.timetable.find(x=>x.id===id);return{t,from:$('teF').value,v:{...t,title:$('teT').value.trim(),day:+document.querySelector('#ttEd .te-d [aria-pressed=true]').dataset.d,start:$('teS').value,end:$('teE').value,sids:checked('te-s')}}}
+function ttForm(){const id=$('ttEd').dataset.id,t=D.timetable.find(x=>x.id===id);return{t,from:$('teF').value,v:{...t,title:$('teT').value.trim()||ttAuto(checked('te-s')),day:+document.querySelector('#ttEd .te-d [aria-pressed=true]').dataset.d,start:$('teS').value,end:$('teE').value,sids:checked('te-s')}}}
 function ttWarn(){const f=ttForm(),v=f.v,td=today();if(!f.t)return;$('teN').textContent=v.sids.length?v.sids.length+'명':'전체';const m=[];
   const cl=ttOn(f.from||td).filter(x=>x.id!==v.id&&x.day===v.day&&x.start<(v.end||'24')&&(x.end||x.start+'1')>v.start).map(x=>[x,(x.sids||[]).filter(s=>v.sids.includes(s))]).filter(x=>x[1].length);
   cl.forEach(([x,s])=>m.push(`⚠ ${s.map(sname).join(', ')}: 같은 시간에 ${x.title} ${x.start} 수업이 있어요`));
@@ -2929,7 +2929,9 @@ function ttSave(del,btn){const{t,from,v}=ttForm();if(!t){ttClose();return alert(
   if(from>today())list.forEach(([id,val])=>{D.settings.ttNext=[...(D.settings.ttNext||[]).filter(n=>!(n.id===id&&n.from===from)),{id,from,t:val}]});
   else list.forEach(([id,val])=>ttCommit(id,val&&JSON.parse(JSON.stringify(val)),from));
   hwDue.c={};ttClose();save();render();alert(from>today()?`${+from.slice(5,7)}/${+from.slice(8)}부터 바뀌게 예약했어요`:del?'수업을 삭제했어요':'시간표를 바꿨어요')}
-function addClass(){const t=$('ttl').value.trim(),st=$('tst').value,en=$('ten').value;if(!t||!st)return alert('시작 시간과 반/수업명을 입력하세요');
+// 수업명을 비우면 고른 학생 학년으로 (예: 중3, 섞이면 중2·중3)
+const ttAuto=ids=>[...new Set(D.students.filter(s=>ids.includes(s.id)).map(s=>s.grade).filter(Boolean))].sort((a,b)=>'초중고'.indexOf(a[0])-'초중고'.indexOf(b[0])||a.localeCompare(b,'ko',{numeric:true})).join('·')||(ids.length?'수업':'');
+function addClass(){const t=$('ttl').value.trim()||ttAuto(checked('tt-s')),st=$('tst').value,en=$('ten').value;if(!st)return alert('시작 시간을 입력하세요');if(!t)return alert('학생을 고르거나 수업명을 입력하세요');
   if(en&&en<=st)return alert('끝나는 시간이 시작 시간보다 늦어야 합니다');
   D.timetable.push({id:uid(),day:+$('tday').value,start:st,end:en,title:t,sids:checked('tt-s')});save();render()}
 function addEvent(){const t=$('et').value.trim(),d=$('ed').value,k=$('ek').value;
